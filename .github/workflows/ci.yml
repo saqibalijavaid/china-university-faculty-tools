@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check both scripts compile
+        run: python -m compileall extractor.py json_to_excel.py
+
+      # Runs the real converter against the committed sample, including its own
+      # cell-by-cell verification pass. Deliberately touches no network:
+      # person.zju.edu.cn is a live university server and CI must not hit it.
+      - name: Convert the sample to Excel and verify
+        run: python json_to_excel.py sample_results.json sample.xlsx
+
+      - name: Check the scraper's usage message
+        run: |
+          python extractor.py 2>&1 | tee usage.txt
+          grep -q "Usage: python extractor.py" usage.txt
