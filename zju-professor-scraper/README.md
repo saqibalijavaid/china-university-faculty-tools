@@ -1,225 +1,342 @@
 # Zhejiang University Faculty Scraper
 
-[![CI](https://github.com/saqibalijavaid/china-university-faculty-tools/actions/workflows/ci.yml/badge.svg)](https://github.com/saqibalijavaid/china-university-faculty-tools/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
+This Python tool collects public faculty profiles from Zhejiang University (ZJU) using the English pages at [person.zju.edu.cn](https://person.zju.edu.cn). You supply the profile IDs, and the scraper prints each result and saves it to a JSON file. A separate script converts the JSON to an Excel workbook and verifies the saved cells.
 
-Collect Chinese university faculty data from the command line. This Python scraper reads
-public professor profiles from Zhejiang University (ZJU) at
-[person.zju.edu.cn](https://person.zju.edu.cn) and turns them into clean JSON and Excel —
-useful for academic research, literature reviews, collaboration outreach, and building
-faculty directories.
-
-For each professor it extracts **name, Chinese name, degree, academic positions,
-department, email, office address, research areas**, and the tabs published on their page.
-
-```bash
-python extractor.py ids.txt        # scrape profiles into results.json
-python json_to_excel.py            # convert results.json into professors.xlsx
-```
+Part of [China University Faculty Tools](../README.md).
 
 ## Contents
 
-- [Quick start](#quick-start)
-- [Example output](#example-output)
-- [Export to Excel](#export-to-excel)
-- [Features](#features)
-- [Finding a professor ID](#finding-a-professor-id)
+- [What it collects](#what-it-collects)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [Usage](#usage)
+- [Output](#output)
+- [Project structure](#project-structure)
+- [Testing](#testing)
+- [Troubleshooting](#troubleshooting)
 - [FAQ](#faq)
 - [Responsible use](#responsible-use)
+- [License](#license)
 
-## Quick start
+## What it collects
+
+The scraper requests `https://person.zju.edu.cn/en/<id>` for each eligible ID. It can read profiles from any ZJU department that uses the expected page layout. The sample profiles come from the College of Animal Sciences.
+
+| Field | Description | Example |
+|---|---|---|
+| `id` | Profile ID as a string, including leading zeros | `"0018190"` |
+| `url` | Requested English profile URL | `https://person.zju.edu.cn/en/0018190` |
+| `name` | First direct text node in the profile name element | `Wang Qishan` |
+| `chinese_name` | First part of the page title when it contains a Chinese character | `王起山` |
+| `degree` | Degree shown under the name | `Ph. D` |
+| `positions` | Academic positions and supervision roles | `["Professor", "Doctoral supervisor"]` |
+| `department` | Linked college or department name | `College of Animal Sciences` |
+| `email` | Email text with the `E-mail` label removed | `w****@zju.edu.cn` (masked in the sample) |
+| `address` | Office address with the first `Address` label removed | `Animal Science Bld E215, Zhejiang University Zijingang Campus` |
+| `research` | Research topics as a list of text fragments | `["Statistic Genomics and Bioinformatics", "Functional Genomics and Molecular Breeding"]` |
+| `tabs` | Profile navigation labels | `["Biography", "Courses", "Publications", "Research Supports"]` |
+| `error` | Request exception message or missing header message, only on failure | `Profile header not found` |
+
+Successful records use `null` for missing scalar fields and `[]` for missing lists. A present but empty text element can yield an empty string. Failed records contain only `id`, `url`, and `error`.
+
+## Requirements
+
+- **Python 3.10 or later** with `pip` and the standard `venv` module. The pinned versions of Requests, Soup Sieve, and urllib3 require at least 3.10. CI tests Python 3.10 to 3.13 on Ubuntu.
+- **macOS, Linux, or Windows** with Git and write access to the output directories. On Linux, install your distribution's Python `venv` package if it is missing. The scripts need no separate HTML parser, browser driver, or Excel installation.
+- **Network access** to GitHub and the Python package index for setup, and HTTPS access to `person.zju.edu.cn` for scraping. Excel conversion and the checks below run offline after installation.
+
+[requirements.txt](requirements.txt) pins the following packages.
+
+| Package | Version | Use |
+|---|---|---|
+| `beautifulsoup4` | 4.15.0 | Parses profile HTML with Python's `html.parser` |
+| `certifi` | 2026.7.22 | Supplies trusted certificates for HTTPS |
+| `charset-normalizer` | 3.4.9 | Helps Requests detect response text encoding |
+| `et_xmlfile` | 2.0.0 | Writes workbook XML for openpyxl |
+| `idna` | 3.18 | Encodes internationalized domain names for Requests |
+| `openpyxl` | 3.1.5 | Writes and reads Excel workbooks |
+| `requests` | 2.34.2 | Fetches profiles and checks HTTP status |
+| `soupsieve` | 2.9.2 | Evaluates Beautiful Soup's CSS selectors |
+| `typing_extensions` | 4.16.0 | Provides typing features used by Beautiful Soup |
+| `urllib3` | 2.7.0 | Handles HTTP connections for Requests |
+
+## Installation
+
+Clone the repository and enter the scraper directory.
 
 ```bash
 git clone https://github.com/saqibalijavaid/china-university-faculty-tools.git
 cd china-university-faculty-tools/zju-professor-scraper
+```
 
-python3 -m venv venv
-source venv/bin/activate          # Windows: venv\Scripts\activate
+Create and activate `.venv` using the commands for your shell.
+
+**macOS or Linux**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+**Windows PowerShell**
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+**Windows Command Prompt**
+
+```bat
+py -3 -m venv .venv
+.venv\Scripts\activate.bat
+```
+
+Check the active Python version and install the dependencies.
+
+```bash
+python --version
 pip install -r requirements.txt
+```
 
+Run the remaining commands from this directory with `.venv` active. In a new terminal, reactivate the existing environment.
+
+## Configuration
+
+The scripts have no tool-specific environment variables or configuration files. They resolve relative paths from the current working directory. Create any parent directories before running the scripts and use separate paths for input and output.
+
+### Command-line arguments
+
+```text
+Usage: python extractor.py <ids_file> [output_file] [--refresh]
+Usage: python json_to_excel.py [input_json] [output_xlsx]
+```
+
+| Script | Argument | Default | Meaning |
+|---|---|---|---|
+| `extractor.py` | `ids_file` | Required | UTF-8 text file with one profile ID per line |
+| `extractor.py` | `output_file` | `results.json` | UTF-8 JSON list to load, update, and save |
+| `extractor.py` | `--refresh` | Off | Fetch listed IDs again, including saved successes, subject to `DISALLOWED_IDS` |
+| `json_to_excel.py` | `input_json` | `results.json` | UTF-8 JSON list containing at least one object |
+| `json_to_excel.py` | `output_xlsx` | `professors.xlsx` | Workbook to create or overwrite |
+
+The extractor accepts `--refresh` anywhere among the arguments. The converter accepts up to two positional paths and rejects options beginning with `--`. To change only the workbook path, pass the JSON path first. Neither script supports `--help`.
+
+### Settings in the source
+
+These values are fixed in the scripts. Only the arguments above are available from the command line.
+
+| File | Name or expression | Default | Effect |
+|---|---|---|---|
+| `extractor.py` | `DISALLOWED_IDS` | `{"0091227"}` | Skips this ID even with `--refresh`. The script uses a fixed set and never downloads `robots.txt`. |
+| `extractor.py` | `url` | `https://person.zju.edu.cn/en/{professor_id}` | Builds the request URL and the saved `url` field. |
+| `extractor.py` | `time.sleep(1)` | 1 second | Waits before each fetch after the first, including after a failed fetch. Skips add no delay. |
+| `extractor.py` | `requests.get` timeout | 30 seconds | Sets the connect and read inactivity timeouts, with no overall download deadline. |
+| `extractor.py` | `CHINESE_CHARACTERS` | `[一-鿿]` | Tests for a CJK unified ideograph in the title text before the first hyphen. |
+| `json_to_excel.py` | `ILLEGAL_CHARACTERS` | `[\000-\010\013\014\016-\037]` | Removes these control characters from cell values. |
+| `json_to_excel.py` | `MAX_CELL_LENGTH` | 32,767 characters | Truncates longer values and reports the affected cells. |
+| `json_to_excel.py` | `PREFERRED_ORDER` | `id`, `name`, `chinese_name`, `degree`, `positions`, `department`, `email`, `address`, `research`, `tabs`, `url`, `error` | Orders the fields present in the input. Extra fields follow alphabetically. |
+| `json_to_excel.py` | `WIDE_COLUMNS` | `positions`, `research`, `tabs`, `address`, `department` | Caps these widths at 60 and other widths at 40. The script adds 2 to the longest header or value line and uses a minimum width of 10. |
+| `json_to_excel.py` | `problems[:20]` | 20 | Prints up to 20 verification problems and counts any remaining ones. |
+
+## Usage
+
+### 1. Prepare the ID list
+
+Copy [ids.example.txt](ids.example.txt) to `ids.txt` for a first run. The example contains three IDs. If you already have an `ids.txt` file, edit it directly to keep your list.
+
+**macOS or Linux**
+
+```bash
 cp ids.example.txt ids.txt
+```
+
+**Windows PowerShell or Command Prompt**
+
+```bat
+copy ids.example.txt ids.txt
+```
+
+Save one ID per line in UTF-8 without a byte order mark. The scraper trims surrounding whitespace and skips blank lines. It treats every other line as an ID, including comments and full URLs.
+
+#### Finding a professor ID
+
+Open the professor's English profile on [person.zju.edu.cn](https://person.zju.edu.cn). Copy the last path segment after `/en/` from the address bar. For `https://person.zju.edu.cn/en/0008751`, use `0008751`. Keep all leading zeros. The script also accepts names such as `jxliu`.
+
+### 2. Collect profiles
+
+This command contacts ZJU and writes `results.json`. The terminal displays the extracted fields, including contact details, or a failure message for each attempted ID.
+
+```bash
 python extractor.py ids.txt
 ```
 
-`ids.example.txt` contains three real ZJU professor IDs, so the first run works
-immediately. Put one ID per line and add your own — blank lines and stray spaces are
-ignored, so the file is easy to maintain by hand:
+To resume after an interruption or add IDs, edit `ids.txt` and run the same command. The scraper loads the existing list, keeps the last record for each duplicate ID, and skips saved records without an `error` key. Records for IDs removed from the input list stay in the output.
 
-```
-0008751
-0015001
-0016231
+The scraper saves after each success or failure and once more at the end. It makes one fetch attempt per eligible input line. A failed ID is eligible again on its next occurrence, including on a later run. There is no automatic retry loop.
+
+For example, a run with two saved successes and the excluded ID prints this summary.
+
+```text
+Fetched 0, skipped 3 already saved
+results.json now holds 2 professor(s), 0 failed
 ```
 
-Results are printed to the terminal and saved to `results.json`. To write elsewhere:
+`Fetched` counts attempts, including failures. The skip count includes excluded IDs. The last line counts records across the entire saved file.
+
+### 3. Export to Excel
+
+```bash
+python json_to_excel.py
+```
+
+This reads `results.json` and writes `professors.xlsx`. To convert the redacted sample offline, use the command in [Testing](#testing).
+
+### Custom paths and refresh
+
+To keep a separate dataset, pass its JSON path to both scripts and choose a new workbook name.
 
 ```bash
 python extractor.py ids.txt animals.json
+python json_to_excel.py animals.json animals.xlsx
 ```
 
-### Adding more professors later
+To use the default workbook name instead, pass only the JSON path. This overwrites any existing `professors.xlsx`.
 
-`results.json` is added to, never replaced. Each run loads the existing file first, so
-you can keep appending IDs over time without losing anything already collected.
+```bash
+python json_to_excel.py animals.json
+```
 
-Professors already saved are skipped rather than re-fetched, so adding five new IDs to a
-list of two hundred makes five requests, not two hundred and five. IDs that previously
-failed are always retried. To re-fetch everyone and update saved data:
+To update saved profiles, run one of these commands for the dataset you want to refresh.
 
 ```bash
 python extractor.py ids.txt --refresh
+python extractor.py ids.txt animals.json --refresh
 ```
 
-## Example output
+**A failed refresh replaces the previous record with an error record.** Keep a private copy of the JSON first if you need the earlier values. Run the converter again to update the workbook.
 
-`results.json` holds one entry per ID. See [`sample_results.json`](sample_results.json)
-for a complete example (emails redacted).
+## Output
+
+| Path | Format | Contents |
+|---|---|---|
+| `results.json` or the chosen `output_file` | UTF-8 JSON | A list of success and failure records, indented by two spaces |
+| `results.json.bak` or `<output_file>.bak` | Copy of the original file | Backup of a nonempty output that the extractor cannot load as a JSON list |
+| `results.json.<random>.tmp` or the equivalent beside a custom output | Temporary JSON | The extractor writes and flushes this file before atomically replacing the output. A forced termination can leave it behind. |
+| `professors.xlsx` or the chosen `output_xlsx` | Excel workbook | One `Professors` worksheet with a header and a row per JSON object |
+
+[.gitignore](.gitignore) excludes `ids.txt`, `results.json`, `*.bak`, and `*.xlsx`. The scraped files can contain personal contact details. Custom JSON names such as `animals.json`, leftover `.tmp` files, and the test log `usage.txt` are outside those rules. Keep them out of commits.
+
+### Example record
+
+The first object in [sample_results.json](sample_results.json) has a masked email. Live runs print and save the email text as extracted.
 
 ```json
-[
-  {
-    "id": "0018190",
-    "url": "https://person.zju.edu.cn/en/0018190",
-    "name": "Wang Qishan",
-    "chinese_name": "王起山",
-    "degree": "Ph. D",
-    "positions": ["Professor", "Doctoral supervisor"],
-    "department": "College of Animal Sciences",
-    "email": "w****@zju.edu.cn",
-    "address": "Animal Science Bld E215, Zhejiang University Zijingang Campus",
-    "research": [
-      "Statistic Genomics and Bioinformatics",
-      "Functional Genomics and Molecular Breeding"
-    ],
-    "tabs": ["Biography", "Courses", "Publications", "Research Supports"]
-  }
-]
+{
+  "id": "0018190",
+  "url": "https://person.zju.edu.cn/en/0018190",
+  "name": "Wang Qishan",
+  "chinese_name": "王起山",
+  "degree": "Ph. D",
+  "positions": ["Professor", "Doctoral supervisor"],
+  "department": "College of Animal Sciences",
+  "email": "w****@zju.edu.cn",
+  "address": "Animal Science Bld E215, Zhejiang University Zijingang Campus",
+  "research": [
+    "Statistic Genomics and Bioinformatics",
+    "Functional Genomics and Molecular Breeding"
+  ],
+  "tabs": ["Biography", "Courses", "Publications", "Research Supports"]
+}
 ```
 
-Fields the page does not provide come back as `null` — including `chinese_name`, which
-many profiles do not publish. IDs that fail get an `error` field instead of the data
-fields, so every ID you put in is accounted for in the output.
+### Excel conversion and verification
 
-## Export to Excel
+The converter uses every key found across the input objects, including `error` on failed profiles. It skips non-object entries and reports their count. The worksheet has a bold, frozen header row, filters, and wrapped data cells.
+
+- Missing values and `null` become blank cells. Lists use one item per line in a single cell. Booleans become `TRUE` or `FALSE`, numbers become text, and nested objects become JSON text.
+- The converter stores nonempty data cells as strings to preserve leading zeros and keep values such as `=SUM(...)` from becoming formulas.
+- The converter reopens the workbook and checks the header, row count, and every data cell against the converted values after character removal and truncation. A successful check ends with `all match`.
+
+## Project structure
+
+| Tracked file | Purpose |
+|---|---|
+| [README.md](README.md) | Setup, usage, and reference |
+| [extractor.py](extractor.py) | Fetches profiles, parses HTML, and saves JSON |
+| [json_to_excel.py](json_to_excel.py) | Converts JSON and verifies the workbook |
+| [requirements.txt](requirements.txt) | Pinned Python dependencies |
+| [ids.example.txt](ids.example.txt) | Three example profile IDs |
+| [sample_results.json](sample_results.json) | Two redacted profiles and one 404 record for offline conversion |
+| [.gitignore](.gitignore) | Excludes local environments, caches, and generated data |
+
+## Testing
+
+Never test against the live university server. After installation, run the ZJU checks from [CI](../.github/workflows/ci.yml) in Bash. On Windows, use Git Bash with the environment active. These commands create or update `__pycache__/`, `sample.xlsx`, and `usage.txt`.
 
 ```bash
-python json_to_excel.py                        # results.json -> professors.xlsx
-python json_to_excel.py results.json out.xlsx  # explicit paths
+python -m compileall extractor.py json_to_excel.py
+python json_to_excel.py sample_results.json sample.xlsx
+python extractor.py 2>&1 | tee usage.txt
+grep -q "Usage: python extractor.py" usage.txt
 ```
 
-The converter is built not to lose anything:
+The converter should report `3 row(s), 12 column(s)` and verify 36 cells, 25 of them nonempty, with `all match`. Calling the extractor without arguments prints the usage line and exits before any request. The final `grep` succeeds silently when it finds that line.
 
-- Columns are the **union of every field across every record**, so fields only some
-  professors have still get a column, and fields added to the scraper later appear
-  automatically.
-- List fields (`positions`, `research`, `tabs`) are written **one item per line** in a
-  single cell, so no separator can collide with content — research areas frequently
-  contain commas.
-- Failed records are included as rows rather than dropped.
-- Values Excel would mangle are handled: text like `=SUM(...)` is stored as text instead
-  of a formula, control characters Excel rejects are stripped, and cells over Excel's
-  32,767 character limit are truncated **and reported**.
-- After writing, the workbook is **read back and compared cell by cell** against the
-  JSON. The run only reports success if every value matches.
+## Troubleshooting
 
-## Features
-
-- **Resumable.** Already-scraped professors are skipped, so interrupted runs pick up
-  where they left off.
-- **Crash-safe saving.** `results.json` is written atomically — built alongside the old
-  file and swapped in — so the file on disk is never half-written, even if the run is
-  killed mid-save.
-- **No duplicates.** Re-scraping an ID updates its existing record instead of adding a
-  second copy.
-- **Failures recorded, not dropped.** A 404 or missing profile becomes an `error` entry,
-  and previously failed IDs are retried on the next run.
-- **Polite.** One second between requests, and profiles disallowed by the site's
-  `robots.txt` are skipped automatically.
-- **Verified Excel export.** Every cell is checked against the source JSON after writing.
-
-## Finding a professor ID
-
-The ID is the last part of the profile URL:
-
-```
-https://person.zju.edu.cn/en/0008751
-                             ^^^^^^^
-```
-
-Open any professor's page on [person.zju.edu.cn](https://person.zju.edu.cn) and copy it
-from the address bar. IDs are usually seven digits, but some are names (`jxliu`) — both
-work.
+| Symptom | What to check |
+|---|---|
+| `Usage: python extractor.py` or `Unknown option: --help` | Supply one ID file and optionally one output path. The only supported flag is `--refresh`. The extractor prints usage and exits with status 0 on invalid arguments. |
+| `Usage: python json_to_excel.py` | Use zero, one, or two positional paths. The converter returns status 1 for invalid arguments. |
+| `FileNotFoundError` or `PermissionError` | Check the ID file path and permissions. Make sure the output directory exists and is writable. The extractor lets these file errors propagate. |
+| `UnicodeDecodeError` or a garbled first ID | Save the input as UTF-8 without a byte order mark. For garbled profile text, compare the page with the saved data. The scraper uses `response.text` and offers no encoding override. |
+| `Failed to fetch:` with a 404 | Check the exact English profile URL in a browser. Preserve leading zeros and use the ID from ZJU's English page. |
+| `Failed to fetch:` with a timeout or connection error | Check HTTPS connectivity to `person.zju.edu.cn`. Rerun the same command to retry failed entries. |
+| HTTP 429 or repeated server errors | Stop the run with Ctrl+C and wait before trying a smaller list. The scraper records HTTP errors and continues with the fixed delay. |
+| `Profile header not found` | The returned HTML lacked `.personal_top`. Check whether the URL opens a profile or a different page, or whether the site layout changed. |
+| `Could not read` or `does not contain a JSON list` | Check the JSON path, permissions, and syntax. The converter stops on these errors. The extractor starts a new list for an empty output and backs up a nonempty file with invalid JSON or a non-list value. If a nonempty `.bak` already exists, move it aside before retrying. |
+| `has no records to convert` | Use a JSON list with at least one object. An empty ID file can produce `[]` on a first run. |
+| `Could not write` | Close the workbook in Excel and check the destination permissions. Use a filename ending in `.xlsx` so openpyxl can reopen it. |
+| `Truncated` or `VERIFICATION FAILED` | Check the reported rows and columns against the JSON. Truncation can still pass verification. A mismatch returns status 1 and leaves the written workbook in place. |
 
 ## FAQ
 
-### Does this work with other Chinese universities?
+### Can I collect every ZJU profile at once?
 
-No. The parser targets ZJU's specific page structure (`.personal_top`, `.personal_name`,
-`.collegeName`, `#tab_nav`). Other Chinese university faculty sites — XJTU, DLUT and SDU
-were checked — share none of those selectors, so each would need its own parsing logic
-rather than just a different domain.
+The scraper has no directory search or bulk endpoint. Supply the IDs you need in a text file.
 
-Adding one is welcome; see [CONTRIBUTING.md](../CONTRIBUTING.md) for the suggested shape.
+### Can I use it for another university?
 
-### How do I scrape all ZJU professors at once?
+The parser depends on ZJU's `.personal_top`, `.personal_name`, `.collegeName`, and `#tab_nav` markup. Other sites need their own parsing logic. See the [contributing guide](../CONTRIBUTING.md) for adding a university.
 
-You cannot, by design. There is no bulk endpoint here — you supply the IDs you want. That
-keeps the load on the university's server proportional to what you actually need.
+### Why is a name in all caps or one word?
 
-### Is scraping person.zju.edu.cn allowed?
+The scraper trims the name text and preserves its capitalization and spacing. The sample includes both `SUNHUIZENG` and `Wang Qishan`.
 
-The profile pages are public and are not disallowed by the site's
-[robots.txt](https://person.zju.edu.cn/robots.txt), which this scraper follows — including
-skipping the one profile the site asks crawlers to leave alone. See
-[Responsible use](#responsible-use) before collecting at scale.
+### Why is `chinese_name` null?
 
-### Why does a professor's name come back as one capitalised word?
+The scraper takes the title text before the first hyphen and checks for a character in the range `一` through `鿿`. A missing title or a prefix containing only English text yields `null`.
 
-Because that is how the page publishes it. Some ZJU profiles romanise names as a single
-token (`DULIUYANG`) and others as separate words (`Mingliang Jin`). Nothing is being
-truncated.
+### Where are the tab contents?
 
-### Why is chinese_name null for so many professors?
+The scraper reads labels from `#tab_nav li`. Open the saved profile URL to read the biography, publications, and other tab contents.
 
-The Chinese name is read from the page title, and only a minority of ZJU profiles put it
-there — the rest use the English name, a lab name, or something like
-`"Prof. X's homepage"`. Rather than fill the field with whatever the title happened to
-contain, the scraper only accepts it when it actually contains Chinese characters, and
-leaves it `null` otherwise. Expect roughly a quarter of profiles to have one.
+### Does the scraper check whether crawling is allowed?
 
-### Why does my ID return 404?
-
-The profile does not exist at `person.zju.edu.cn/en/<id>`. Check the ID by opening that
-URL in a browser. IDs copied from a different university's site, or from the Chinese
-version of a page, will not resolve here.
-
-### Where did the tab contents go?
-
-Only tab *names* are collected. The pages load that content separately, so it is not in
-the HTML the scraper receives. Open the profile URL to read it.
+It skips `0091227` using the fixed exclusion list. Check the current [robots.txt](https://person.zju.edu.cn/robots.txt) and site terms before collecting profiles.
 
 ## Responsible use
 
-This tool collects personal contact details of real people. A few things worth keeping in
-mind:
+- Request only the profiles you need. Keep the one-second delay and respect the site's crawling rules.
+- Protect the JSON, backups, workbooks, and terminal logs. They may contain personal contact details.
+- Avoid publishing contact lists or using collected addresses for unsolicited bulk email. Follow the privacy rules that apply to your use of the data.
 
-- Keep the delay between requests. Do not remove it to go faster.
-- Scrape the profiles you actually need, not the whole directory.
-- Do not use the collected emails for bulk unsolicited mail. Aggregated academic contact
-  lists are a common spam source, which is exactly why this repository ships redacted
-  sample data and gitignores real output.
-- Depending on where you are, collected personal data may fall under privacy law such as
-  the GDPR or China's PIPL. Publishing a scraped dataset is a different matter from
-  reading a public page.
-
-## Contributing
-
-Bug reports and pull requests are welcome — see [CONTRIBUTING.md](../CONTRIBUTING.md).
-Please note that tests must not hit the live university server.
+For bug reports and pull requests, see [CONTRIBUTING.md](../CONTRIBUTING.md). Use the committed sample for tests and keep real email addresses out of the repository.
 
 ## License
 
 [MIT](../LICENSE) © Saqib Ali Javaid
 
-Not affiliated with or endorsed by Zhejiang University.
+This independent project has no affiliation with or endorsement from Zhejiang University.

@@ -1,0 +1,649 @@
+﻿<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>学系研究中心-动物科学技术学院、动物医学院</title><meta name="pageType" content="2">
+<meta name="pageTitle" content="学系研究中心">
+<META Name="keywords" Content="动物科学技术学院、动物医学院,学系研究中心" />
+
+        <link rel="stylesheet" type="text/css" href="../css/base.css" />
+        <link rel="stylesheet" type="text/css" href="../css/page.css" />
+    <!--Announced by Visual SiteBuilder 9-->
+<script language="javascript" src="../_sitegray/_sitegray.js"></script>
+<!-- CustomerNO:7765626265723230747f465553525742000400034351 -->
+<link rel="stylesheet" type="text/css" href="../zyrcy.vsb.css" />
+<script type="text/javascript" src="/system/resource/js/counter.js"></script>
+<script type="text/javascript">_jsq_(1011,'/zyrcy.jsp',-1,1416815194)</script>
+</head>
+    <body>
+        <!--头部-->
+        <div class="tops">
+            <!--logo层-->            
+            <div class="logo">
+                <div class="logos">                                 
+                    <div class="logoleft">
+<!-- 网站logo图片地址请在本组件"内容配置-网站logo"处填写 -->
+<img src="../img/logo-1.png" /></div>
+                    <div class="logoright">
+                        <div class="logolj"><script language="javascript" src="/system/resource/js/dynclicks.js"></script><script language="javascript" src="/system/resource/js/openlink.js"></script><a href="http://my.hzau.edu.cn" target="_blank" onclick="_addDynClicks(&#34;wburl&#34;, 1416815194, 40625)">中文版</a>|
+<a href="http://astvet.hzau.edu.cn" target="_blank" onclick="_addDynClicks(&#34;wburl&#34;, 1416815194, 40626)" style="margin-right: 0px">English</a>
+</div>
+                        <div class="ssjg"><!-- 3.1.3版本 -->
+
+
+
+<script language="javascript" src="/system/resource/js/base64.js"></script><script language="javascript" src="/system/resource/js/jquery/jquery-latest.min.js"></script><script language="javascript" src="/system/resource/vue/vue.js"></script><script language="javascript" src="/system/resource/vue/bluebird.min.js"></script><script language="javascript" src="/system/resource/vue/axios.js"></script><script language="javascript" src="/system/resource/vue/polyfill.js"></script><script language="javascript" src="/system/resource/vue/token.js"></script><LINK href="/system/resource/vue/static/element/index.css" type="text/css" rel="stylesheet"><script language="javascript" src="/system/resource/vue/static/element/index.js"></script><script language="javascript" src="/system/resource/vue/static/public.js"></script><script language="javascript" src="/system/resource/openapp/search/js/containsHtmlTags.js"></script><script language="javascript" src="/system/resource/openapp/search/layui/layui.js"></script><div id="divu2"></div>
+<script type="text/html" id="htmlu2">
+    <div id="appu2">
+        <div v-if="!isError">
+        <input type="text" name="" id="" value="" class="inptext" placeholder="" autocomplete=off v-model=query.keyWord @keyup.enter="onSubmit" />
+                            <img src="img/ssjg.png" class="inpimg" v-on:click="onSubmit()"/>
+ 
+        </div>
+        <div v-if="isError" style="color: #b30216; font-size:18px;text-align: center;padding:20px;">
+            应用维护中！
+        </div>
+    </div>
+</script>
+<script>
+    $("#divu2").html($("#htmlu2").text());
+</script>
+<script>
+    var appOwner = "1416815194";
+    var token = gettoken(10);
+    var urlPrefix = "/aop_component/";
+
+    jQuery.support.cors = true;
+    $.ajaxSetup({
+        beforeSend: function (request, settings) {
+            request.setRequestHeader("Authorization", token);
+            request.setRequestHeader("owner", appOwner);
+        }
+    });
+
+    new Vue({
+        el: "#appu2",
+        data: function () {
+            return {
+                query: {
+                    keyWord: "",//搜索关键词
+                    owner: appOwner,
+                    token: token,
+                    urlPrefix: urlPrefix,
+                    lang:"i18n_zh_CN"
+                },
+                isError: false
+            }
+        },
+        mounted: function () {
+            var _this = this;
+            // _this.init();
+        },
+        methods: {
+            init: function(){
+                $.ajax({
+                    url: "/aop_component//webber/search/test",
+                    type: "get",
+                    success: function (response) {
+                        if (response.code == "0000") {
+                        } else if (response.code == "220") {
+                            _this.isError = true;
+                            console.log(response);
+                        } else if (!response.code) {
+                            _this.isError = true;
+                            console.log(response);
+                        }
+                    },
+                    error: function (response) {
+                        _this.isError = true;
+                    }
+                });
+            },
+            onSubmit: function (e) {
+                var url = "/aop_views/search/modules/resultpc/soso.html";
+                if ("10" == "1" || "10" == "2") {
+                    url = "" + url;
+                }
+                var _this = this;
+                var query = _this.query;
+                if (url.indexOf("?") > -1) {
+                    url = url.split("?")[0];
+                }
+                if (query.keyWord) {
+                    var query = new Base64().encode(JSON.stringify(query));
+                    window.open(url + "?query=" + query);
+                } else {
+                    alert("请填写搜索内容")
+                }
+            },
+        }
+    })
+</script>
+
+<script>
+   var appElementu2 = document.querySelector("#appu2");
+   if (appElementu2 && appElementu2.__vue__) {
+
+   } else {
+      $("#divu2").html($("#htmlu2").text());
+      var appOwner = "1416815194";   
+      var urlPrefix = "/aop_component/";
+      var ifLogin="";
+      var token = ifLogin=='true'?gettoken(10, true).trim():'tourist';
+      if (containsHtmlTags(token) || !token) { 
+         token = 'tourist';
+      }
+      jQuery.support.cors = true;
+      $.ajaxSetup({
+        beforeSend: function (request, settings) {
+            request.setRequestHeader("Authorization", token);
+            request.setRequestHeader("owner", appOwner);
+        }
+      });
+      var queryInfou2 = {
+        query: {
+            keyWord: "",//搜索关键词
+            owner: appOwner,
+            token: token,
+            urlPrefix: urlPrefix,
+            lang:"i18n_zh_CN"
+        },
+        isError: false
+      };
+      function keyUpFunu2(e){
+        var theEvent = e || window.event;
+        var keyCode = theEvent.keyCode || theEvent.which || theEvent.charCode;
+        if(keyCode == 13){
+          onSubmitu2();
+        }
+      };
+
+      function onSubmitu2(e) {
+        queryInfou2.query.keyWord= $("#appu2  .qwss").val();
+        
+        var url = "/aop_views/search/modules/resultpc/soso.html";      
+        if ("10" == "1" || "10" == "2") {
+           url = "" + url;
+        }
+        var query = queryInfou2.query;
+        if (url.indexOf("?") > -1) {
+            url = url.split("?")[0];
+        }
+        if (query.keyWord) {
+            var query = new Base64().encode(JSON.stringify(query));
+            window.open(url + "?query=" + query);
+        } else {
+            alert("请填写搜索内容")
+        }
+      };
+   }
+</script></div>
+                    </div>
+                </div>
+                <div id="dhl"></div>
+            </div>          
+            <!--导航层-->
+            <div class="nva nva2"><ul class="navul">                                    
+<li class="mainlevel">
+    <a href="../index.htm">首      页</a>
+</li>
+                    
+<li class="mainlevel">
+    <a href="javascript:void(0);">学院概况</a>
+    <ul class="dhl">
+        <li><a href="../xygk/xyjj.htm">学院简介</a></li>
+        <li><a href="../xygk/zzjg.htm">组织机构</a></li>
+        <li><a href="../xygk/xyld.htm">学院领导</a></li>
+        <li><a href="../xygk/ywgk.htm">院务公开</a></li>
+        <li><a href="../xygk/xyzd.htm">学院制度</a></li>
+        <li><a href="../xygk/lxwm.htm">联系我们</a></li>
+    </ul>
+</li>
+                    
+<li class="mainlevel">
+    <a href="javascript:void(0);" class="dhdqa">师资队伍</a>
+    <ul class="dhl">
+        <li><a href="jsml.htm">教师名录</a></li>
+        <li><a href="xxyjzx.htm">学系研究中心</a></li>
+        <li><a href="ys.htm">院士</a></li>
+        <li><a href="zyrcjh.htm">重要人才计划</a></li>
+        <li><a href="kzjs_jzjs.htm">客座教授-兼职教授</a></li>
+        <li><a href="jkfry.htm">教科辅人员</a></li>
+        <li><a href="ltxjzg.htm">离退休教职工</a></li>
+    </ul>
+</li>
+                    
+<li class="mainlevel">
+    <a href="javascript:void(0);">科学研究</a>
+    <ul class="dhl">
+        <li><a href="../kxyj/kygk.htm">科研概况</a></li>
+        <li><a href="../kxyj/kyjz.htm">科研进展</a></li>
+        <li><a href="../kxyj/cxtd.htm">创新团队</a></li>
+        <li><a href="../kxyj/kypt.htm">科研平台</a></li>
+        <li><a href="../kxyj/xzzq.htm">下载专区</a></li>
+    </ul>
+</li>
+                    
+<li class="mainlevel">
+    <a href="javascript:void(0);">人才培养</a>
+    <ul class="dhl">
+        <li><a href="../rcpy/bkspy.htm">本科生培养</a></li>
+        <li><a href="../rcpy/yjspy.htm">研究生培养</a></li>
+        <li><a href="../rcpy/lxspy.htm">留学生培养</a></li>
+        <li><a href="../rcpy/bshpy.htm">博士后培养</a></li>
+        <li><a href="../rcpy/jxdt.htm">教学动态</a></li>
+    </ul>
+</li>
+                    
+<li class="mainlevel">
+    <a href="javascript:void(0);">学术活动</a>
+    <ul class="dhl">
+        <li><a href="../xshd/xsbg.htm">学术报告</a></li>
+        <li><a href="../xshd/yth.htm">研讨会</a></li>
+        <li><a href="../xshd/yxlw.htm">优秀论文</a></li>
+    </ul>
+</li>
+                    
+<li class="mainlevel">
+    <a href="javascript:void(0);">党群建设</a>
+    <ul class="dhl">
+        <li><a href="../dqjs/djgz/djgz.htm">党建工作</a></li>
+        <li><a href="../dqjs/ltxgz.htm">离退休工作</a></li>
+        <li><a href="../dqjs/ghgz.htm">工会工作</a></li>
+    </ul>
+</li>
+                    
+<li class="mainlevel">
+    <a href="javascript:void(0);">学生工作</a>
+    <ul class="dhl">
+        <li><a href="../xsgz/txyd.htm">团学园地</a></li>
+        <li><a href="../xsgz/ygdt.htm">研工动态</a></li>
+        <li><a href="../xsgz/xsfc.htm">学生风采</a></li>
+        <li><a href="../xsgz/ydss.htm">跃动狮山</a></li>
+        <li><a href="../xsgz/xzzq.htm">下载专区</a></li>
+    </ul>
+</li>
+                    
+<li class="mainlevel">
+    <a href="javascript:void(0);">交流合作</a>
+    <ul class="dhl">
+        <li><a href="../jlhz/dwjlgk.htm">对外交流概况</a></li>
+        <li><a href="../jlhz/dwjlxm.htm">对外交流项目</a></li>
+    </ul>
+</li>
+                    
+<li class="mainlevel">
+    <a href="javascript:void(0);">招生就业</a>
+    <ul class="dhl">
+        <li><a href="../zsjy/zsxx.htm">招生信息</a></li>
+        <li><a href="../zsjy/jyxx.htm">就业信息</a></li>
+    </ul>
+</li>
+                    
+<li class="mainlevel">
+    <a href="javascript:void(0);">人才招聘</a>
+    <ul class="dhl">
+        <li><a href="../rczp/jszp.htm">教师招聘</a></li>
+        <li><a href="../rczp/bshzp.htm">博士后招聘</a></li>
+        <li><a href="../rczp/qtzp.htm">其他招聘</a></li>
+    </ul>
+</li>
+                    
+<li class="mainlevel">
+    <a href="javascript:void(0);">院长信箱</a>
+</li>
+                    
+</ul>
+</div>
+            <div class="nva"><ul class="navul">                                    
+<li class="mainlevel">
+    <a href="../index.htm">首      页</a>
+</li>
+                    
+<li class="mainlevel">
+    <a href="../xygk/xyjj.htm">学院概况</a>
+    <ul class="dhl">
+        <li><a href="../xygk/xyjj.htm">学院简介</a></li>
+        <li><a href="../xygk/zzjg.htm">组织机构</a></li>
+        <li><a href="../xygk/xyld.htm">学院领导</a></li>
+        <li><a href="../xygk/ywgk.htm">院务公开</a></li>
+        <li><a href="../xygk/xyzd.htm">学院制度</a></li>
+        <li><a href="../xygk/lxwm.htm">联系我们</a></li>
+    </ul>
+</li>
+                    
+<li class="mainlevel">
+    <a href="jsml.htm" class="dhdqa">师资队伍</a>
+    <ul class="dhl">
+        <li><a href="jsml.htm">教师名录</a></li>
+        <li><a href="xxyjzx.htm">学系研究中心</a></li>
+        <li><a href="ys.htm">院士</a></li>
+        <li><a href="zyrcjh.htm">重要人才计划</a></li>
+        <li><a href="kzjs_jzjs.htm">客座教授-兼职教授</a></li>
+        <li><a href="jkfry.htm">教科辅人员</a></li>
+        <li><a href="ltxjzg.htm">离退休教职工</a></li>
+    </ul>
+</li>
+                    
+<li class="mainlevel">
+    <a href="../kxyj/kygk.htm">科学研究</a>
+    <ul class="dhl">
+        <li><a href="../kxyj/kygk.htm">科研概况</a></li>
+        <li><a href="../kxyj/kyjz.htm">科研进展</a></li>
+        <li><a href="../kxyj/cxtd.htm">创新团队</a></li>
+        <li><a href="../kxyj/kypt.htm">科研平台</a></li>
+        <li><a href="../kxyj/xzzq.htm">下载专区</a></li>
+    </ul>
+</li>
+                    
+<li class="mainlevel">
+    <a href="../rcpy.htm">人才培养</a>
+    <ul class="dhl">
+        <li><a href="../rcpy/bkspy.htm">本科生培养</a></li>
+        <li><a href="../rcpy/yjspy.htm">研究生培养</a></li>
+        <li><a href="../rcpy/lxspy.htm">留学生培养</a></li>
+        <li><a href="../rcpy/bshpy.htm">博士后培养</a></li>
+        <li><a href="../rcpy/jxdt.htm">教学动态</a></li>
+    </ul>
+</li>
+                    
+<li class="mainlevel">
+    <a href="../xshd.htm">学术活动</a>
+    <ul class="dhl">
+        <li><a href="../xshd/xsbg.htm">学术报告</a></li>
+        <li><a href="../xshd/yth.htm">研讨会</a></li>
+        <li><a href="../xshd/yxlw.htm">优秀论文</a></li>
+    </ul>
+</li>
+                    
+<li class="mainlevel">
+    <a href="../dqjs/ghgz.htm">党群建设</a>
+    <ul class="dhl">
+        <li><a href="../dqjs/djgz/djgz.htm">党建工作</a></li>
+        <li><a href="../dqjs/ltxgz.htm">离退休工作</a></li>
+        <li><a href="../dqjs/ghgz.htm">工会工作</a></li>
+    </ul>
+</li>
+                    
+<li class="mainlevel">
+    <a href="../xsgz/txyd.htm">学生工作</a>
+    <ul class="dhl">
+        <li><a href="../xsgz/txyd.htm">团学园地</a></li>
+        <li><a href="../xsgz/ygdt.htm">研工动态</a></li>
+        <li><a href="../xsgz/xsfc.htm">学生风采</a></li>
+        <li><a href="../xsgz/ydss.htm">跃动狮山</a></li>
+        <li><a href="../xsgz/xzzq.htm">下载专区</a></li>
+    </ul>
+</li>
+                    
+<li class="mainlevel">
+    <a href="../jlhz/dwjlgk.htm">交流合作</a>
+    <ul class="dhl">
+        <li><a href="../jlhz/dwjlgk.htm">对外交流概况</a></li>
+        <li><a href="../jlhz/dwjlxm.htm">对外交流项目</a></li>
+    </ul>
+</li>
+                    
+<li class="mainlevel">
+    <a href="../zsjy/zsxx.htm">招生就业</a>
+    <ul class="dhl">
+        <li><a href="../zsjy/zsxx.htm">招生信息</a></li>
+        <li><a href="../zsjy/jyxx.htm">就业信息</a></li>
+    </ul>
+</li>
+                    
+<li class="mainlevel">
+    <a href="../rczp/jszp.htm">人才招聘</a>
+    <ul class="dhl">
+        <li><a href="../rczp/jszp.htm">教师招聘</a></li>
+        <li><a href="../rczp/bshzp.htm">博士后招聘</a></li>
+        <li><a href="../rczp/qtzp.htm">其他招聘</a></li>
+    </ul>
+</li>
+                    
+<li class="mainlevel">
+    <a href="../yzxx.htm">院长信箱</a>
+</li>
+                    
+</ul>
+</div>
+        </div>
+<!--主体内容区域-->       
+        <div class="content">
+            <div class="ctt">
+                <div class="ctimg">    
+
+                    <img src="../img/bgt3.png">
+                
+
+</div>
+                <div class="divs">
+                    <div class="divleft">
+                        <p>
+师资队伍</p>
+                        <div>
+                            <ul class="divdhl"><li><a href="jsml.htm" title="教师名录">教师名录</a></li>
+                                
+<li><a href="xxyjzx.htm" class="dqact" title="学系研究中心">学系研究中心</a></li>
+                                
+<li><a href="ys.htm" title="院士">院士</a></li>
+                                
+<li><a href="zyrcjh.htm" title="重要人才计划">重要人才计划</a></li>
+                                
+<li><a href="kzjs_jzjs.htm" title="客座教授-兼职教授">客座教授-兼职教授</a></li>
+                                
+<li><a href="jkfry.htm" title="教科辅人员">教科辅人员</a></li>
+                                
+<li><a href="ltxjzg.htm" title="离退休教职工">离退休教职工</a></li>
+                                
+</ul>
+                                
+<img src="../img/bgt-2.png">
+
+
+                        </div>
+                    </div>
+                    <div class="divright">
+                        <div class="dqwz">
+                            <p>
+学系研究中心</p>
+                            <div><span>当前位置：</span>
+
+    <a href="../index.htm">首      页</a>
+&nbsp;&gt;&nbsp;
+    <a href="jsml.htm">师资队伍</a>
+&nbsp;&gt;&nbsp;
+    <a href="xxyjzx.htm">学系研究中心</a>
+</div>
+                        </div>
+                        <div class="szdw">
+                           <dl class="szdwdl">
+    
+
+<script language="javascript" src="/system/resource/js/centerCutImg.js"></script><script language="javascript" src="/system/resource/js/ajax.js"></script><DT><A href="xxyjzx/dwycyzxx.htm" style="COLOR: #007e37">动物遗传育种学系</A></DT>
+
+
+<DD><A title="赵书红" href="http://faculty.hzau.edu.cn/zhaoshuhong/zh_CN/index.htm">赵书红</A><A title="刘榜" href="http://faculty.hzau.edu.cn/liubang/zh_CN/index.htm">刘榜</A><A title="龚炎长" href="https://faculty.hzau.edu.cn/gongyanzhang/zh_CN/index.htm">龚炎长</A><A title="姜勋平" href="http://faculty.hzau.edu.cn/jiangxunping/zh_CN/index.htm">姜勋平</A><A title="余梅" href="http://faculty.hzau.edu.cn/yumei/zh_CN/index.htm">余梅</A><A title="左 波" href="http://faculty.hzau.edu.cn/zuobo/zh_CN/index.htm">左 波</A><A title="李凤娥" href="http://faculty.hzau.edu.cn/lifenge/zh_CN/index.htm">李凤娥</A><A title="彭秀丽" href="https://faculty.hzau.edu.cn/pengxiuli/zh_CN/index.htm">彭秀丽</A><A title="曹建华" href="http://faculty.hzau.edu.cn/caojianhua/zh_CN/index.htm">曹建华</A><A title="李世军" href="https://faculty.hzau.edu.cn/lishijun/zh_CN/index.htm">李世军</A><A title="尹立林" href="https://faculty.hzau.edu.cn/ylilin/zh_CN/index.htm">尹立林</A><A title="朱猛进" href="http://faculty.hzau.edu.cn/zhumengjin/zh_CN/index.htm">朱猛进</A><A title="周翔" href="http://faculty.hzau.edu.cn/zhouxiang/zh_CN/index.htm">周翔</A><A title="郑嵘" href="http://faculty.hzau.edu.cn/zhengrong/zh_CN/index.htm">郑嵘</A><A title="徐学文" href="http://faculty.hzau.edu.cn/xuxuewen/zh_CN/index.htm">徐学文</A><A title="李竞一" href="https://faculty.hzau.edu.cn/lijingyi/zh_CN/index.htm">李竞一</A><A title="李小平" href="http://faculty.hzau.edu.cn/lixiaoping/zh_CN/index.htm">李小平</A><A title="柴进" href="http://faculty.hzau.edu.cn/chaijin/zh_CN/index.htm">柴进</A><A title="盛哲雅" href="http://faculty.hzau.edu.cn/shengzheya/zh_CN/index.htm">盛哲雅</A><A title="刘小磊" href="http://faculty.hzau.edu.cn/liuxiaolei/zh_CN/index.htm">刘小磊</A><A title="阮进学" href="http://faculty.hzau.edu.cn/ruanjinxue/zh_CN/index.htm">阮进学</A><A title="项韬" href="https://faculty.hzau.edu.cn/xiangtao/zh_CN/index.htm">项韬</A><A title="俸艳萍" href="https://faculty.hzau.edu.cn/fengyanping/zh_CN/index.htm">俸艳萍</A><A title="马云龙" href="http://faculty.hzau.edu.cn/mayunlong/zh_CN/index.htm">马云龙</A> </DD>
+<script>_showDynClickBatch(['dynclicks_u11_3054','dynclicks_u11_3083','dynclicks_u11_23213','dynclicks_u11_23223','dynclicks_u11_3053','dynclicks_u11_3180','dynclicks_u11_3095','dynclicks_u11_23233','dynclicks_u11_8213','dynclicks_u11_23243','dynclicks_u11_13247','dynclicks_u11_3178','dynclicks_u11_7273','dynclicks_u11_3181','dynclicks_u11_3113','dynclicks_u11_23253','dynclicks_u11_3089','dynclicks_u11_3163','dynclicks_u11_23263','dynclicks_u11_6176','dynclicks_u11_4255','dynclicks_u11_3517','dynclicks_u11_23273','dynclicks_u11_5622'],[3054,3083,23213,23223,3053,3180,3095,23233,8213,23243,13247,3178,7273,3181,3113,23253,3089,3163,23263,6176,4255,3517,23273,5622],"wbnews", 1416815194)</script>
+
+</dl>
+<dl class="szdwdl">
+    
+
+<DT><A href="xxyjzx/dwyyyslkxx.htm" style="COLOR: #007e37">动物营养与饲料科学系</A></DT>
+
+
+<DD><A title="彭健" href="http://faculty.hzau.edu.cn/pengjian/zh_CN/index.htm">彭健</A><A title="齐德生" href="http://faculty.hzau.edu.cn/qidesheng/zh_CN/index.htm">齐德生</A><A title="齐智利" href="http://faculty.hzau.edu.cn/qizhili/zh_CN/index.htm">齐智利</A><A title="孙铝辉" href="http://faculty.hzau.edu.cn/sunlvhui/zh_CN/index.htm">孙铝辉</A><A title="马立保" href="http://faculty.hzau.edu.cn/malibao/zh_CN/index.htm">马立保</A><A title="王艳青" href="http://faculty.hzau.edu.cn/wangyanqing/zh_CN/index.htm">王艳青</A><A title="张妮娅" href="http://faculty.hzau.edu.cn/zhangniya/zh_CN/index.htm">张妮娅</A><A title="周远飞" href="http://faculty.hzau.edu.cn/zhouyuanfei/zh_CN/index.htm">周远飞</A><A title="王帅" href="http://faculty.hzau.edu.cn/wangshuai1/zh_CN/index.htm">王帅</A><A title="魏宏逵" href="https://faculty.hzau.edu.cn/weihongkui/zh_CN/index.htm">魏宏逵</A><A title="周忠新" href="https://faculty.hzau.edu.cn/zhouzhongxin/zh_CN/index.htm">周忠新</A><A title="何子怡" href="http://faculty.hzau.edu.cn/heziyi/zh_CN/index.htm">何子怡</A><A title="许庆彪" href="http://faculty.hzau.edu.cn/xuqingbiao/zh_CN/index.htm">许庆彪</A><A title="宋彤星" href="http://faculty.hzau.edu.cn/songtongxing/zh_CN/index.htm">宋彤星</A><A title="陶诗煜" href="https://faculty.hzau.edu.cn/taoshiyu/zh_CN/index.htm">陶诗煜</A><A title="杨嘉成" href="https://faculty.hzau.edu.cn/yangjiacheng1/zh_CN/index.htm">杨嘉成</A> </DD>
+<script>_showDynClickBatch(['dynclicks_u12_2908','dynclicks_u12_2911','dynclicks_u12_7272','dynclicks_u12_6959','dynclicks_u12_2901','dynclicks_u12_2955','dynclicks_u12_3057','dynclicks_u12_7248','dynclicks_u12_6747','dynclicks_u12_3111','dynclicks_u12_7233','dynclicks_u12_23293','dynclicks_u12_5544','dynclicks_u12_5738','dynclicks_u12_23283','dynclicks_u12_30103'],[2908,2911,7272,6959,2901,2955,3057,7248,6747,3111,7233,23293,5544,5738,23283,30103],"wbnews", 1416815194)</script>
+
+</dl>
+
+<dl class="szdwdl">
+    
+
+<DT><A href="xxyjzx/dwfzyfykxx.htm" style="COLOR: #007e37">动物繁殖与发育科学系</A></DT>
+
+
+<DD><A title="苗义良" href="https://faculty.hzau.edu.cn/miaoyiliang/zh_CN/index.htm">苗义良</A><A title="张淑君" href="https://faculty.hzau.edu.cn/zhangshujun/zh_CN/index.htm">张淑君</A><A title="刘桂琼" href="http://faculty.hzau.edu.cn/liuguiqiong/zh_CN/index.htm">刘桂琼</A><A title="梁爱心" href="https://faculty.hzau.edu.cn/liangaixin/zh_CN/index.htm">梁爱心</A><A title="刘鑫" href="https://faculty.hzau.edu.cn/victorlau/zh_CN/index.htm">刘鑫</A><A title="周吉隆" href="https://faculty.hzau.edu.cn/zhoujilong/zh_CN/index.htm">周吉隆</A><A title="滑国华" href="https://faculty.hzau.edu.cn/huaguohua/zh_CN/index.htm">滑国华</A><A title="何长久" href="https://faculty.hzau.edu.cn/hezhangjiu/zh_CN/index.htm">何长久</A><A title="周扬" href="https://faculty.hzau.edu.cn/zhouyang1/zh_CN/index.htm">周扬</A> </DD>
+<script>_showDynClickBatch(['dynclicks_u13_6652','dynclicks_u13_3056','dynclicks_u13_3080','dynclicks_u13_3084','dynclicks_u13_8776','dynclicks_u13_6434','dynclicks_u13_3036','dynclicks_u13_3044','dynclicks_u13_8881'],[6652,3056,3080,3084,8776,6434,3036,3044,8881],"wbnews", 1416815194)</script>
+
+</dl>
+<dl class="szdwdl">
+    
+
+<DT><A href="xxyjzx/znyzyhjkxx.htm" style="COLOR: #007e37">智能养殖与环境科学系</A></DT>
+
+
+<DD><A title="魏泓" href="http://faculty.hzau.edu.cn/weihong/zh_CN/index.htm">魏泓</A><A title="雷明刚" href="http://faculty.hzau.edu.cn/leiminggang/zh_CN/index.htm">雷明刚</A><A title="任竹青" href="https://faculty.hzau.edu.cn/renzhuqing/zh_CN/index.htm">任竹青</A><A title="徐德全" href="http://faculty.hzau.edu.cn/xudequan/zh_CN/index.htm">徐德全</A><A title="李新云" href="http://faculty.hzau.edu.cn/lixinyun/zh_CN/index.htm">李新云</A><A title="黎煊" href="https://faculty.hzau.edu.cn/lixuan/zh_CN/index.htm">黎煊</A><A title="付玉华" href="https://faculty.hzau.edu.cn/fuyuhua12/zh_CN/index.htm">付玉华</A><A title="熊雄" href="https://faculty.hzau.edu.cn/xiongxiong/zh_CN/index.htm">熊雄</A><A title="刘向东" href="http://faculty.hzau.edu.cn/liuxiangdong/zh_CN/index.htm">刘向东</A><A title="吴健" href="https://faculty.hzau.edu.cn/wujian/zh_CN/index.htm">吴健</A><A title="李家连" href="http://faculty.hzau.edu.cn/lijialian/zh_CN/index.htm">李家连</A> </DD>
+<script>_showDynClickBatch(['dynclicks_u14_6058','dynclicks_u14_6054','dynclicks_u14_6072','dynclicks_u14_6055','dynclicks_u14_11045','dynclicks_u14_17943','dynclicks_u14_13248','dynclicks_u14_12576','dynclicks_u14_3076','dynclicks_u14_6057','dynclicks_u14_6105'],[6058,6054,6072,6055,11045,17943,13248,12576,3076,6057,6105],"wbnews", 1416815194)</script>
+
+</dl>
+<dl class="szdwdl">
+
+<DT><A href="xxyjzx/bldwytzjjdwxx.htm" style="COLOR: #007e37">伴侣动物与特种经济动物学系</A></DT>
+<DD><A title="李翔" href="https://faculty.hzau.edu.cn/lixiang1/zh_CN/index.htm">李翔</A><A title="熊家军" href="http://faculty.hzau.edu.cn/xiongjiajun/zh_CN/index.htm">熊家军</A><A title="方芳" href="https://faculty.hzau.edu.cn/fangfang1/zh_CN/index.htm">方芳</A> </DD>
+<script>_showDynClickBatch(['dynclicks_u15_23313','dynclicks_u15_23303','dynclicks_u15_23323'],[23313,23303,23323],"wbnews", 1416815194)</script>
+</dl>
+<dl class="szdwdl">
+    
+
+<DT><A href="xxyjzx/jcsyxx.htm" style="COLOR: #007e37">基础兽医学系</A></DT>
+
+
+<DD><A title="程国富" href="http://faculty.hzau.edu.cn/chengguofu/zh_CN/index.htm">程国富</A><A title="戴汉川" href="http://faculty.hzau.edu.cn/daihanchuan/zh_CN/index.htm">戴汉川</A><A title="陶攀" href="https://faculty.hzau.edu.cn/taopan/zh_CN/index.htm">陶攀</A><A title="邱德新" href="http://faculty.hzau.edu.cn/qiudexin/zh_CN/index.htm">邱德新</A><A title="吴浩" href="http://faculty.hzau.edu.cn/wuhao1/zh_CN/index.htm">吴浩</A><A title="胡薛英" href="http://faculty.hzau.edu.cn/huxueying/zh_CN/index.htm">胡薛英</A><A title="张万坡" href="http://faculty.hzau.edu.cn/zhangwanpo/zh_CN/index.htm">张万坡</A><A title="刘华珍" href="http://faculty.hzau.edu.cn/liuhuazhen/zh_CN/index.htm">刘华珍</A><A title="谢胜松" href="http://faculty.hzau.edu.cn/xieshengsong/zh_CN/index.htm">谢胜松</A><A title="Daisuke Takao" href="https://faculty.hzau.edu.cn/DaisukeTakao/zh_CN/index.htm">Daisuke Takao</A><A title="谷长勤" href="http://faculty.hzau.edu.cn/guzhangqin/zh_CN/index.htm">谷长勤</A><A title="刘敏" href="http://faculty.hzau.edu.cn/liumin1/zh_CN/index.htm">刘敏</A><A title="宋卉" href="http://faculty.hzau.edu.cn/songhui/zh_CN/index.htm">宋卉</A><A title="徐在言" href="http://faculty.hzau.edu.cn/xuzaiyan/zh_CN/index.htm">徐在言</A><A title="陈小冬" href="http://faculty.hzau.edu.cn/chenxiaodong/zh_CN/index.htm">陈小冬</A><A title="何文波" href="http://faculty.hzau.edu.cn/hewenbo/zh_CN/index.htm">何文波</A><A title="曾翠平" href="http://faculty.hzau.edu.cn/cengcuiping/zh_CN/index.htm">曾翠平</A><A title="陈曦" href="https://faculty.hzau.edu.cn/chenxi/zh_CN/index.htm">陈曦</A><A title="周鹏" href="http://faculty.hzau.edu.cn/zhoupeng123/zh_CN/index.htm">周鹏</A> </DD>
+<script>_showDynClickBatch(['dynclicks_u16_3502','dynclicks_u16_8143','dynclicks_u16_4250','dynclicks_u16_8762','dynclicks_u16_5601','dynclicks_u16_3297','dynclicks_u16_3187','dynclicks_u16_3185','dynclicks_u16_6749','dynclicks_u16_11707','dynclicks_u16_3158','dynclicks_u16_3077','dynclicks_u16_2933','dynclicks_u16_3112','dynclicks_u16_4249','dynclicks_u16_3043','dynclicks_u16_3374','dynclicks_u16_3139','dynclicks_u16_21983'],[3502,8143,4250,8762,5601,3297,3187,3185,6749,11707,3158,3077,2933,3112,4249,3043,3374,3139,21983],"wbnews", 1416815194)</script>
+
+</dl>
+<dl class="szdwdl">
+    
+
+<DT><A href="xxyjzx/yfsyxx.htm" style="COLOR: #007e37">预防兽医学系</A></DT>
+
+
+<DD><A title="陈焕春" href="https://faculty.hzau.edu.cn/chenhuanchun/zh_CN/index.htm">陈焕春</A><A title="金梅林" href="../info/1164/12997.htm">金梅林</A><A title="郭爱珍" href="http://faculty.hzau.edu.cn/guoaizhen1/zh_CN/index.htm">郭爱珍</A><A title="周锐" href="http://faculty.hzau.edu.cn/zhourui/zh_CN/index.htm">周锐</A><A title="金卉" href="http://faculty.hzau.edu.cn/jinhui/zh_CN/index.htm">金卉</A><A title="肖少波" href="http://faculty.hzau.edu.cn/xiaoshaobo/zh_CN/index.htm">肖少波</A><A title="赵俊龙" href="http://faculty.hzau.edu.cn/zhaojunlong/zh_CN/index.htm">赵俊龙</A><A title="徐晓娟" href="http://faculty.hzau.edu.cn/xuxiaojuan/zh_CN/index.htm">徐晓娟</A><A title="曹胜波" href="http://faculty.hzau.edu.cn/caoshengbo/zh_CN/index.htm">曹胜波</A><A title="叶静" href="http://faculty.hzau.edu.cn/yejing/zh_CN/index.htm">叶静</A><A title="何启盖" href="https://faculty.hzau.edu.cn/heqigai/zh_CN/index.htm">何启盖</A><A title="吴  斌" href="http://faculty.hzau.edu.cn/wubin12/zh_CN/index.htm">吴  斌</A><A title="周红波" href="http://faculty.hzau.edu.cn/zhouhongbo1/zh_CN/index.htm">周红波</A><A title="钱平" href="http://faculty.hzau.edu.cn/qianping/zh_CN/index.htm">钱平</A><A title="胡敏" href="http://faculty.hzau.edu.cn/humin/zh_CN/index.htm">胡敏</A><A title="张磊" href="https://faculty.hzau.edu.cn/zhanglei1/zh_CN/index.htm">张磊</A><A title="朱碧波" href="https://faculty.hzau.edu.cn/zhubibo/zh_CN/index.htm">朱碧波</A><A title="彭忠" href="https://faculty.hzau.edu.cn/zhongpeng/zh_CN/index.htm">彭忠</A><A title="王超越" href="https://faculty.hzau.edu.cn/wangchaoyue/zh_CN/index.htm">王超越</A><A title="周艳荣" href="https://faculty.hzau.edu.cn/zhouyanrong1/zh_CN/index.htm">周艳荣</A><A title="张强" href="https://faculty.hzau.edu.cn/zhangqiang123/zh_CN/index.htm">张强</A><A title="司有辉" href="https://faculty.hzau.edu.cn/siyouhui/zh_CN/index.htm">司有辉</A><A title="刘小坤" href="https://faculty.hzau.edu.cn/liuxiaokun/zh_CN/index.htm">刘小坤</A><A title="李文涛" href="https://faculty.hzau.edu.cn/liwentao/zh_CN/index.htm">李文涛</A><A title="方六荣" href="http://faculty.hzau.edu.cn/fangliurong/zh_CN/index.htm">方六荣</A><A title="石德时" href="http://faculty.hzau.edu.cn/shideshi/zh_CN/index.htm">石德时</A><A title="李自力" href="http://faculty.hzau.edu.cn/lizili/zh_CN/index.htm">李自力</A><A title="贝为成" href="http://faculty.hzau.edu.cn/beiweicheng/zh_CN/index.htm">贝为成</A><A title="李祥敏" href="http://faculty.hzau.edu.cn/lixiangmin/zh_CN/index.htm">李祥敏</A><A title="张安定" href="http://faculty.hzau.edu.cn/zhanganding/zh_CN/index.htm">张安定</A><A title="刘正飞" href="http://faculty.hzau.edu.cn/liuzhengfei/zh_CN/index.htm">刘正飞</A><A title="黄坤" href="http://faculty.hzau.edu.cn/~JnIFja/zh_CN/index.htm">黄坤</A><A title="申邦" href="http://faculty.hzau.edu.cn/shenbang/zh_CN/index.htm">申邦</A><A title="蔡旭旺" href="https://faculty.hzau.edu.cn/caixuwang/zh_CN/index.htm">蔡旭旺</A><A title="谭臣" href="http://faculty.hzau.edu.cn/tanchen/zh_CN/index.htm">谭臣</A><A title="周艳琴" href="http://faculty.hzau.edu.cn/zhouyanqin/zh_CN/index.htm">周艳琴</A><A title="肖运才" href="https://faculty.hzau.edu.cn/xiaoyuncai/zh_CN/index.htm">肖运才</A><A title="胡思顺" href="http://faculty.hzau.edu.cn/husishun/zh_CN/index.htm">胡思顺</A><A title="周祖涛" href="http://faculty.hzau.edu.cn/zhouzutao/zh_CN/index.htm">周祖涛</A><A title="江云波" href="http://faculty.hzau.edu.cn/jiangyunbo/zh_CN/index.htm">江云波</A><A title="王喜亮" href="http://faculty.hzau.edu.cn/wangxiliang/zh_CN/index.htm">王喜亮</A><A title="陈颖钰" href="http://faculty.hzau.edu.cn/chenyingyu/zh_CN/index.htm">陈颖钰</A><A title="宋云峰" href="http://faculty.hzau.edu.cn/songyunfeng/zh_CN/index.htm">宋云峰</A><A title="王荡" href="http://faculty.hzau.edu.cn/wangdang/zh_CN/index.htm">王荡</A><A title="黎璐" href="http://faculty.hzau.edu.cn/lilu1/zh_CN/index.htm">黎璐</A><A title="贺兰" href="https://faculty.hzau.edu.cn/helan/zh_CN/index.htm">贺兰</A><A title="王湘如" href="https://faculty.hzau.edu.cn/wangxiangru/zh_CN/index.htm">王湘如</A><A title="罗锐" href="http://faculty.hzau.edu.cn/luorui/zh_CN/index.htm">罗锐</A><A title="巴晓亮" href="https://faculty.hzau.edu.cn/baxiaoliang/zh_CN/index/356987/list/index.htm">巴晓亮</A><A title="唐小鹿" href="http://faculty.hzau.edu.cn/%7E6B7Fvy/zh_CN/index.htm">唐小鹿</A><A title="邹佳辉" href="http://faculty.hzau.edu.cn/zoujiahui1/zh_CN/index.htm">邹佳辉</A> </DD>
+<script>_showDynClickBatch(['dynclicks_u17_3150','dynclicks_u17_12997','dynclicks_u17_3160','dynclicks_u17_2892','dynclicks_u17_6542','dynclicks_u17_3120','dynclicks_u17_3364','dynclicks_u17_8071','dynclicks_u17_3134','dynclicks_u17_7394','dynclicks_u17_3042','dynclicks_u17_3331','dynclicks_u17_5797','dynclicks_u17_2915','dynclicks_u17_3032','dynclicks_u17_12578','dynclicks_u17_11832','dynclicks_u17_10648','dynclicks_u17_17403','dynclicks_u17_10166','dynclicks_u17_13197','dynclicks_u17_8237','dynclicks_u17_16993','dynclicks_u17_8968','dynclicks_u17_3195','dynclicks_u17_2931','dynclicks_u17_3086','dynclicks_u17_3197','dynclicks_u17_3091','dynclicks_u17_3059','dynclicks_u17_3072','dynclicks_u17_27463','dynclicks_u17_2925','dynclicks_u17_5881','dynclicks_u17_2939','dynclicks_u17_3196','dynclicks_u17_3119','dynclicks_u17_3033','dynclicks_u17_6172','dynclicks_u17_3046','dynclicks_u17_2949','dynclicks_u17_3138','dynclicks_u17_2935','dynclicks_u17_2943','dynclicks_u17_3203','dynclicks_u17_5796','dynclicks_u17_3204','dynclicks_u17_3071','dynclicks_u17_22963','dynclicks_u17_29483','dynclicks_u17_29493'],[3150,12997,3160,2892,6542,3120,3364,8071,3134,7394,3042,3331,5797,2915,3032,12578,11832,10648,17403,10166,13197,8237,16993,8968,3195,2931,3086,3197,3091,3059,3072,27463,2925,5881,2939,3196,3119,3033,6172,3046,2949,3138,2935,2943,3203,5796,3204,3071,22963,29483,29493],"wbnews", 1416815194)</script>
+
+</dl>
+<dl class="szdwdl">
+    
+
+<DT><A href="xxyjzx/lcsyxx.htm" style="COLOR: #007e37">临床兽医学系</A></DT>
+
+
+<DD><A title="李家奎" href="http://faculty.hzau.edu.cn/lijiakui/zh_CN/index.htm">李家奎</A><A title="周东海" href="http://faculty.hzau.edu.cn/zhoudonghai/zh_CN/index.htm">周东海</A><A title="邱昌伟" href="https://faculty.hzau.edu.cn/qiuchangwei/zh_CN/index.htm">邱昌伟</A><A title="陈建国" href="http://faculty.hzau.edu.cn/chenjianguo/zh_CN/index.htm">陈建国</A><A title="胡长敏" href="https://faculty.hzau.edu.cn/huzhangmin/zh_CN/index.htm">胡长敏</A><A title="韩丽" href="http://faculty.hzau.edu.cn/hanli/zh_CN/index.htm">韩丽</A><A title="方瑞" href="https://faculty.hzau.edu.cn/fangrui/zh_CN/index.htm">方瑞</A><A title="朱聪" href="http://faculty.hzau.edu.cn/zhucong/zh_CN/index.htm">朱聪</A><A title="肖思雨" href="https://faculty.hzau.edu.cn/xiaosiyu/zh_CN/index.htm">肖思雨</A><A title="许明" href="https://faculty.hzau.edu.cn/xuming/zh_CN/index.htm">许明</A><A title="熊文" href="https://faculty.hzau.edu.cn/xiongwen/zh_CN/index.htm">熊文</A><A title="丁一" href="https://faculty.hzau.edu.cn/dingyi/zh_CN/index.htm">丁一</A><A title="沈瑶琴" href="https://faculty.hzau.edu.cn/shenyaoqin/zh_CN/index.htm">沈瑶琴</A><A title="朱红梅" href="https://faculty.hzau.edu.cn/zhuhongmei/zh_CN/index.htm">朱红梅</A><A title="刘东明" href="http://faculty.hzau.edu.cn/liudongming/zh_CN/index.htm">刘东明</A><A title="王德海" href="http://faculty.hzau.edu.cn/wangdehai/zh_CN/index.htm">王德海</A><A title="柴欣悦" href="https://faculty.hzau.edu.cn/chaixinyue/zh_CN/index.htm">柴欣悦</A><A title="文艺" href="http://faculty.hzau.edu.cn/~NvQ7Zn/zh_CN/index.htm">文艺</A><A title="刘倩" href="https://faculty.hzau.edu.cn/liuqian1/zh_CN/index.htm">刘倩</A> </DD>
+<script>_showDynClickBatch(['dynclicks_u18_3094','dynclicks_u18_3312','dynclicks_u18_2917','dynclicks_u18_3030','dynclicks_u18_3110','dynclicks_u18_3045','dynclicks_u18_3211','dynclicks_u18_13932','dynclicks_u18_13031','dynclicks_u18_9092','dynclicks_u18_7333','dynclicks_u18_3208','dynclicks_u18_2927','dynclicks_u18_6107','dynclicks_u18_3050','dynclicks_u18_2945','dynclicks_u18_22393','dynclicks_u18_24403','dynclicks_u18_26143'],[3094,3312,2917,3030,3110,3045,3211,13932,13031,9092,7333,3208,2927,6107,3050,2945,22393,24403,26143],"wbnews", 1416815194)</script>
+
+</dl>
+<dl class="szdwdl">
+    
+
+<DT><A href="xxyjzx/sykxx.htm" style="COLOR: #007e37">兽药科学系</A></DT>
+
+
+<DD><A title="黄玲利" href="https://faculty.hzau.edu.cn/huanglingli/zh_CN/index.htm">黄玲利</A><A title="王旭" href="https://faculty.hzau.edu.cn/wangxu/zh_CN/index.htm">王旭</A><A title="位灯国" href="https://faculty.hzau.edu.cn/weidengguo/zh_CN/index.htm">位灯国</A><A title="陈冬梅" href="https://faculty.hzau.edu.cn/chendongmei1/zh_CN/index.htm">陈冬梅</A><A title="王玉莲" href="http://faculty.hzau.edu.cn/wangyulian/zh_CN/index.htm">王玉莲</A><A title="谢书宇" href="https://faculty.hzau.edu.cn/xieshuyu/zh_CN/index.htm">谢书宇</A><A title="戴梦红" href="https://faculty.hzau.edu.cn/daimenghong/zh_CN/index.htm">戴梦红</A><A title="陶燕飞" href="https://faculty.hzau.edu.cn/taoyanfei/zh_CN/index.htm">陶燕飞</A><A title="程古月" href="https://faculty.hzau.edu.cn/chengguyue/zh_CN/index.htm">程古月</A><A title="潘源虎" href="http://faculty.hzau.edu.cn/panyuanhu/zh_CN/index.htm">潘源虎</A><A title="陈品" href="http://faculty.hzau.edu.cn/chenpin/zh_CN/index.htm">陈品</A><A title="瞿玮" href="http://faculty.hzau.edu.cn/juwei/zh_CN/index.htm">瞿玮</A> </DD>
+<script>_showDynClickBatch(['dynclicks_u19_3219','dynclicks_u19_2953','dynclicks_u19_7281','dynclicks_u19_7441','dynclicks_u19_3213','dynclicks_u19_7421','dynclicks_u19_3218','dynclicks_u19_3215','dynclicks_u19_3220','dynclicks_u19_3217','dynclicks_u19_3299','dynclicks_u19_2921'],[3219,2953,7281,7441,3213,7421,3218,3215,3220,3217,3299,2921],"wbnews", 1416815194)</script>
+
+</dl>
+<dl class="szdwdl">
+    
+
+<DT><A href="xxyjzx/ggwsxx.htm" style="COLOR: #007e37">公共卫生学系</A></DT>
+
+
+<DD><A title="赵凌" href="https://faculty.hzau.edu.cn/zhaoling1/zh_CN/index.htm">赵凌</A><A title="彭贵青" href="https://faculty.hzau.edu.cn/pengguiqing/zh_CN/index.htm">彭贵青</A><A title="崔旻" href="http://faculty.hzau.edu.cn/cuimin/zh_CN/index.htm">崔旻</A><A title="刘梅" href="https://faculty.hzau.edu.cn/liumei/zh_CN/index.htm">刘梅</A><A title="孟宪荣" href="http://faculty.hzau.edu.cn/mengxianrong/zh_CN/index.htm">孟宪荣</A><A title="戴金霞" href="https://faculty.hzau.edu.cn/daijinxia/zh_CN/index.htm">戴金霞</A><A title="周明" href="http://faculty.hzau.edu.cn/zhouming1/zh_CN/index.htm">周明</A><A title="苏文" href="https://faculty.hzau.edu.cn/suwen/zh_CN/index.htm">苏文</A><A title="史月军" href="https://faculty.hzau.edu.cn/shiyuejun1/zh_CN/index.htm">史月军</A><A title="黄琦" href="https://faculty.hzau.edu.cn/huangqi/zh_CN/index.htm">黄琦</A><A title="栗绍文" href="http://faculty.hzau.edu.cn/lishaowen/zh_CN/index.htm">栗绍文</A><A title="郭华" href="http://faculty.hzau.edu.cn/%7EYb6ZFb/zh_CN/index.htm">郭华</A><A title="隋保坤" href="http://faculty.hzau.edu.cn/~nyQr2m/zh_CN/index.htm">隋保坤</A> </DD>
+<script>_showDynClickBatch(['dynclicks_u20_6048','dynclicks_u20_6049','dynclicks_u20_6050','dynclicks_u20_6051','dynclicks_u20_6046','dynclicks_u20_6043','dynclicks_u20_6044','dynclicks_u20_10164','dynclicks_u20_8106','dynclicks_u20_6683','dynclicks_u20_7271','dynclicks_u20_24473','dynclicks_u20_27663'],[6048,6049,6050,6051,6046,6043,6044,10164,8106,6683,7271,24473,27663],"wbnews", 1416815194)</script>
+
+</dl>
+<dl class="szdwdl">
+    
+
+<DT><A href="" style="COLOR: #007e37"></A></DT>
+
+
+<DD> </DD>
+
+
+</dl>
+<dl class="szdwdl">
+    
+
+<DT><A href="" style="COLOR: #007e37"></A></DT>
+
+
+<DD> </DD>
+
+
+</dl>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="bgt1"></div>
+        </div>
+        
+        <!--底部-->
+        <div class="bottoms">
+            <div class="btm_div">
+                    
+<img src="../img/dblg1.png">
+
+
+                <span class="spans1"></span>
+                <span class="spans2"></span>
+                <div class="btm_bq"><!-- 版权内容请在本组件"内容配置-版权"处填写 -->
+<p>版权所有：Copyright © 华中农业大学 动物科学技术学院动物医学院</p><p>地址：湖北省武汉市洪山区狮子山1号华中农业大学第四综合楼</p><p>邮箱：myoffice@mail.hzau.edu.cn</p><p>电话：027-87282091</p><p>邮政编码：430070</p><p><span class="btm_p" id="spans1"><em class="iconfont icon-weixin"></em>微信公众号<img src="/__local/A/04/4A/90DD932E06AC1FF3DFAB6EF6E7F_8A9EF05A_EC68.png?e=.png" width="200" height="200/" /></span></p></div>
+                <span class="spans1"></span>
+                <span class="spans2"></span>
+                <div class="yqlj">
+                    <p>友情链接 :</p>
+                    <ul class="yqljul">
+                        <li class="mainlevel">                            <a>------　常用网站　------</a>
+                            <ul>
+                                                            <li><a href="http://www.hzau.edu.cn" target="_blank" onclick="_addDynClicks(&#34;wburl&#34;, 1416815194, 40628)">华中农业大学</a></li>                                <li><a href="http://news.hzau.edu.cn" target="_blank" onclick="_addDynClicks(&#34;wburl&#34;, 1416815194, 40629)">南湖新闻网</a></li>                                <li><a href="http://xwgk.hzau.edu.cn" target="_blank" onclick="_addDynClicks(&#34;wburl&#34;, 1416815194, 40630)">校务公开</a></li>                                <li><a href="http://mail.hzau.edu.cn" target="_blank" onclick="_addDynClicks(&#34;wburl&#34;, 1416815194, 40631)">华中农业大学电子邮箱系统</a></li>                                <li><a href="https://nyt.hubei.gov.cn/" target="_blank" onclick="_addDynClicks(&#34;wburl&#34;, 1416815194, 40632)">湖北省畜牧兽医局</a></li>                                <li><a href="http://www.agri.cn" target="_blank" onclick="_addDynClicks(&#34;wburl&#34;, 1416815194, 41097)">中国农业信息网</a></li>                                <li><a href="http://www.moe.gov.cn" target="_blank" onclick="_addDynClicks(&#34;wburl&#34;, 1416815194, 41098)">教育部网站</a></li>
+                            </ul>
+                        
+
+</li>
+                        <li class="mainlevel" style="margin-top: 10px"><a>------　合作单位　------</a>
+                            <ul>
+                                
+<li><a href="http://cast1.cau.edu.cn/" target="_blank" onclick="_addDynClicks(&#34;wburl&#34;, 1416815194, 41100)">中国农业大学动物科学技术学院</a></li>
+                                
+<li><a href="http://cvm.cau.edu.cn/" target="_blank" onclick="_addDynClicks(&#34;wburl&#34;, 1416815194, 41101)">中国农业大学动物医学</a></li>
+                                
+<li><a href="http://dkxy.nwsuaf.edu.cn" target="_blank" onclick="_addDynClicks(&#34;wburl&#34;, 1416815194, 41102)">西北农林科技大学动物科技学院</a></li>
+                                
+<li><a href="http://dky.njau.edu.cn" target="_blank" onclick="_addDynClicks(&#34;wburl&#34;, 1416815194, 41103)">南京农业大学动物科学技术学院</a></li>
+                                
+<li><a href="http://www.yangxiang.com/" target="_blank" onclick="_addDynClicks(&#34;wburl&#34;, 1416815194, 41105)">广西扬翔股份有限公司</a></li>
+                                
+<li><a href="http://www.xinnongfeed.com/" target="_blank" onclick="_addDynClicks(&#34;wburl&#34;, 1416815194, 41106)">上海新农饲料股份有限公司</a></li>
+                                
+</ul></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <script type="text/javascript" src="../js/bdtxk9.js"></script>
+        <script type="text/javascript" src="../js/index.js"></script>
+        <script type="text/javascript">
+            var spans1=document.getElementById("spans1");
+            var imgs1=document.getElementById("imgs1");
+            spans1.onclick=function(){imgs1.style.display="block"}
+        </script>         
+    </body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
