@@ -4,19 +4,22 @@ Thanks for taking an interest in the project.
 
 ## Setup
 
+Each tool is a separate folder with its own dependencies. Work inside that folder:
+
 ```bash
-python3 -m venv venv
-source venv/bin/activate
+cd <tool-folder>
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
 ## Do not scrape in tests
 
-`person.zju.edu.cn` is a live university server. Please do not add tests, CI steps, or
+Every scraper here talks to a live university server. Please do not add tests, CI steps, or
 examples that fetch from it — CI runs on every push, and pointing that at someone else's
 server is abusive and makes builds flaky besides.
 
-Test against `sample_results.json` instead:
+Test against committed samples and fixtures instead. For the ZJU scraper:
 
 ```bash
 python json_to_excel.py sample_results.json /tmp/out.xlsx
@@ -45,3 +48,11 @@ none of those selectors, so they need their own parsing logic rather than a doma
 If you want to add one, the useful shape is a per-site parser that returns the same
 record dictionary the ZJU one builds, with the site chosen by domain. Open an issue
 first so we can agree on the structure.
+
+The HZAU, NWAFU and translator tools have offline unit tests:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The translator's tests do not need the downloaded model.

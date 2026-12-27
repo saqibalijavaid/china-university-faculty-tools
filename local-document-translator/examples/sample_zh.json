@@ -1,0 +1,15 @@
+{
+  "professor": {
+    "name": "张三",
+    "title": "教授、博士生导师",
+    "research": [
+      "动物遗传育种",
+      "家畜基因组学"
+    ],
+    "email": "zhangsan@example.edu.cn",
+    "profile_url": "https://example.edu.cn/professor/zhangsan"
+  },
+  "active": true,
+  "student_count": 12,
+  "notes": null
+}

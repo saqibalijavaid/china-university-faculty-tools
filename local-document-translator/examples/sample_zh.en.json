@@ -1,0 +1,15 @@
+{
+  "professor": {
+    "name": "Zhang San",
+    "title": "Professors and Ph.D. students",
+    "research": [
+      "Genetics of animals",
+      "The genetics of livestock"
+    ],
+    "email": "zhangsan@example.edu.cn",
+    "profile_url": "https://example.edu.cn/professor/zhangsan"
+  },
+  "active": true,
+  "student_count": 12,
+  "notes": null
+}

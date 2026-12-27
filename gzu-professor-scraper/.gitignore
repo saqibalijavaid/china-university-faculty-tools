@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Professor CV PDFs and their OCR output: personal data, never committed
+pdfs/*
+texts/*
+!pdfs/.gitkeep
+!texts/.gitkeep

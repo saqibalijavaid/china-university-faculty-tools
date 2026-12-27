@@ -6,37 +6,64 @@ on:
   pull_request:
     branches: [main]
 
+# Every job is offline: these tools scrape live university servers, and CI must never hit them.
 jobs:
-  test:
+  zju:
+    name: ZJU scraper
     runs-on: ubuntu-latest
-
+    defaults:
+      run:
+        working-directory: zju-professor-scraper
     strategy:
       fail-fast: false
       matrix:
         python-version: ["3.11", "3.12", "3.13"]
-
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
-
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-
+          cache-dependency-path: zju-professor-scraper/requirements.txt
+      - run: pip install -r requirements.txt
       - name: Check both scripts compile
         run: python -m compileall extractor.py json_to_excel.py
-
-      # Runs the real converter against the committed sample, including its own
-      # cell-by-cell verification pass. Deliberately touches no network:
-      # person.zju.edu.cn is a live university server and CI must not hit it.
       - name: Convert the sample to Excel and verify
         run: python json_to_excel.py sample_results.json sample.xlsx
-
       - name: Check the scraper's usage message
         run: |
           python extractor.py 2>&1 | tee usage.txt
           grep -q "Usage: python extractor.py" usage.txt
+
+  unit-tests:
+    name: ${{ matrix.tool }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ matrix.tool }}
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [hzau-professor-scraper, nwafu-professor-scraper, local-document-translator]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ${{ matrix.tool }}/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
+
+  gzu:
+    name: GZU extractor
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gzu-professor-scraper
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m compileall extract_pdf.py

@@ -1,0 +1,30 @@
+# Virtual environment — recreate it with requirements.txt instead
+venv/
+.venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Scraped data — contains personal contact details, and is regenerable.
+# sample_results.json is committed instead, with emails redacted.
+results.json
+*.bak
+
+# Your own ID list. ids.example.txt is committed as a starting point.
+ids.txt
+
+# Excel output — regenerate it with json_to_excel.py
+*.xlsx
+~$*.xlsx
+
+# Local tool settings
+.claude/
+
+# macOS
+.DS_Store
+
+# Editors
+.vscode/
+.idea/
