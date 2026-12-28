@@ -8,17 +8,17 @@ from collect_faculty_urls import extract_faculty_urls, save_urls
 
 class ExtractFacultyUrlsTests(unittest.TestCase):
     def test_extracts_profiles_in_page_order_and_deduplicates_by_id(self):
-        first_id = "16534910b7274f5bbf141ee305149714"
-        second_id = "0369528a096647f2ad56f6ca1b750cd0"
+        first_id = "0" * 32
+        second_id = "1" * 32
         html = f"""
             <a href="https://dkxy.nwsuaf.edu.cn/en/Faculty/{first_id}.htm">
-                Yang Gongshe
+                Test Professor A
             </a>
             <a href="https://dkxy.nwsuaf.edu.cn/en/Faculty/{first_id}.htm">
                 An incorrect duplicate name
             </a>
             <a href="/en/Faculty/{second_id}.htm?from=index#profile">
-                Xue Huping
+                Test Professor B
             </a>
         """
 
@@ -36,7 +36,7 @@ class ExtractFacultyUrlsTests(unittest.TestCase):
     def test_rejects_non_profile_and_untrusted_links(self):
         html = """
             <a href="https://dkxy.nwsuaf.edu.cn/en/Faculty/index.htm">Index</a>
-            <a href="https://example.com/en/Faculty/16534910b7274f5bbf141ee305149714.htm">
+            <a href="https://example.com/en/Faculty/00000000000000000000000000000000.htm">
                 Wrong host
             </a>
             <a href="https://dkxy.nwsuaf.edu.cn/en/Faculty/not-an-id.htm">
@@ -53,7 +53,7 @@ class ExtractFacultyUrlsTests(unittest.TestCase):
     def test_save_urls_writes_valid_json(self):
         urls = [
             "https://dkxy.nwsuaf.edu.cn/en/Faculty/"
-            "16534910b7274f5bbf141ee305149714.htm"
+            "00000000000000000000000000000000.htm"
         ]
 
         with tempfile.TemporaryDirectory() as directory:

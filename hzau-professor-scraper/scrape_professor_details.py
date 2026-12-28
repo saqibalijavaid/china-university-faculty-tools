@@ -9,6 +9,7 @@ import json
 import logging
 import os
 import re
+import shlex
 import sys
 import tempfile
 import time
@@ -32,6 +33,17 @@ DEFAULT_RAW_DIR = PROJECT_DIR / "raw_html" / "professors"
 DEFAULT_STATE_PATH = PROJECT_DIR / "state" / "scrape_state.json"
 DEFAULT_FAILURES_PATH = PROJECT_DIR / "state" / "failed_profiles.json"
 DEFAULT_LOG_DIR = PROJECT_DIR / "logs"
+
+PATH_OPTIONS = {
+    "--manifest": DEFAULT_MANIFEST,
+    "--result-dir": DEFAULT_RESULT_DIR,
+    "--combined-output": DEFAULT_COMBINED_OUTPUT,
+    "--summary-output": DEFAULT_SUMMARY_OUTPUT,
+    "--raw-dir": DEFAULT_RAW_DIR,
+    "--state": DEFAULT_STATE_PATH,
+    "--failures": DEFAULT_FAILURES_PATH,
+    "--log-dir": DEFAULT_LOG_DIR,
+}
 
 USER_AGENT = (
     "Mozilla/5.0 (compatible; HZAUFacultyResearchCollector/1.0; "
@@ -380,8 +392,21 @@ def load_manifest(path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
                 "profile_url": professor["detail_url"],
                 "profile_href": professor["detail_href"],
             }
-            profile["profile_key"] = profile_key(profile)
             profiles.append(profile)
+
+    # Keep legacy keys for unique entries. A shared legacy checkpoint cannot
+    # reliably identify which membership produced it.
+    keys = [profile_key(profile) for profile in profiles]
+    totals = Counter(keys)
+    occurrences: Counter[str] = Counter()
+    for profile, key in zip(profiles, keys):
+        if totals[key] > 1:
+            # A membership keeps its key when other departments change order.
+            identity = json.dumps([profile["department_name"], profile["name"]])
+            digest = hashlib.sha1(identity.encode("utf-8")).hexdigest()[:10]
+            key = f"{key}-{digest}"
+        occurrences[key] += 1
+        profile["profile_key"] = f"{key}-{occurrences[key]}" if occurrences[key] > 1 else key
     return manifest, profiles
 
 
@@ -1161,9 +1186,19 @@ def initial_state(manifest_path: Path) -> dict[str, Any]:
     }
 
 
+def build_retry_command(args: argparse.Namespace) -> str:
+    command = ["python", Path(__file__).name, "--retry-failed"]
+    for option, default in PATH_OPTIONS.items():
+        value = getattr(args, option[2:].replace("-", "_"))
+        if value != default:
+            command.extend([option, str(value)])
+    return shlex.join(command)
+
+
 def update_failure_queue(
     state: dict[str, Any],
     failures_path: Path,
+    retry_command: str,
 ) -> dict[str, Any]:
     failed = []
     for key, record in state.get("profiles", {}).items():
@@ -1184,7 +1219,7 @@ def update_failure_queue(
     payload = {
         "generated_at_utc": utc_now(),
         "failed_or_partial_profile_count": len(failed),
-        "retry_command": ".venv/bin/python scrape_professor_details.py --retry-failed",
+        "retry_command": retry_command,
         "profiles": failed,
     }
     atomic_write_json(failures_path, payload)
@@ -1195,21 +1230,28 @@ def rebuild_combined_output(
     result_dir: Path,
     combined_path: Path,
     state: dict[str, Any],
-    manifest_total: int,
+    manifest_keys: list[str],
 ) -> dict[str, Any]:
     professors = []
     unreadable = []
-    for path in sorted(result_dir.glob("*.json")):
+    state_profiles = state.get("profiles", {})
+    for key in manifest_keys:
+        path = result_dir / f"{key}.json"
         try:
-            professors.append(read_json(path, None))
+            checkpoint = read_json(path, None)
+            if checkpoint is None:
+                continue
+            if checkpoint.get("profile_key") != key:
+                raise ValueError("Checkpoint profile_key differs from filename")
+            professors.append(checkpoint)
         except Exception as exc:
             unreadable.append({"file": relative_path(path), "error": str(exc)})
     payload = {
         "generated_at_utc": utc_now(),
-        "manifest_professor_count": manifest_total,
+        "manifest_professor_count": len(manifest_keys),
         "stored_professor_count": len(professors),
         "state_status_counts": dict(
-            Counter(record.get("status", "unknown") for record in state.get("profiles", {}).values())
+            Counter(state_profiles[key].get("status", "unknown") for key in manifest_keys if key in state_profiles)
         ),
         "unreadable_result_files": unreadable,
         "professors": professors,
@@ -1249,17 +1291,18 @@ def select_profiles(
     return selected, skipped_success
 
 
+def positive_limit(value: str) -> int:
+    limit = int(value)
+    if limit < 1:
+        raise argparse.ArgumentTypeError("must be at least 1")
+    return limit
+
+
 def build_argument_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
-    parser.add_argument("--result-dir", type=Path, default=DEFAULT_RESULT_DIR)
-    parser.add_argument("--combined-output", type=Path, default=DEFAULT_COMBINED_OUTPUT)
-    parser.add_argument("--summary-output", type=Path, default=DEFAULT_SUMMARY_OUTPUT)
-    parser.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR)
-    parser.add_argument("--state", type=Path, default=DEFAULT_STATE_PATH)
-    parser.add_argument("--failures", type=Path, default=DEFAULT_FAILURES_PATH)
-    parser.add_argument("--log-dir", type=Path, default=DEFAULT_LOG_DIR)
-    parser.add_argument("--limit", type=int)
+    for option, default in PATH_OPTIONS.items():
+        parser.add_argument(option, type=Path, default=default)
+    parser.add_argument("--limit", type=positive_limit, help="Maximum profiles to select (at least 1)")
     parser.add_argument(
         "--names",
         help="Comma-separated source names to scrape (useful for a pilot)",
@@ -1267,7 +1310,7 @@ def build_argument_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--retry-failed",
         action="store_true",
-        help="Only retry profiles currently marked failed or partial",
+        help="Only retry profiles marked failed, partial, in_progress or interrupted",
     )
     parser.add_argument(
         "--force",
@@ -1287,6 +1330,8 @@ def main() -> int:
     event_log = JsonlEventLog(args.log_dir / "events.jsonl", run_id)
     client = HttpClient(args.delay, args.timeout, args.max_attempts, event_log)
     manifest, all_profiles = load_manifest(args.manifest)
+    manifest_keys = sorted(profile["profile_key"] for profile in all_profiles)
+    retry_command = build_retry_command(args)
     state = read_json(args.state, initial_state(args.manifest))
     names = {
         normalized_text(name)
@@ -1401,13 +1446,8 @@ def main() -> int:
             )
             state["updated_at_utc"] = utc_now()
             atomic_write_json(args.state, state)
-            update_failure_queue(state, args.failures)
-            rebuild_combined_output(
-                args.result_dir,
-                args.combined_output,
-                state,
-                manifest_total=len(all_profiles),
-            )
+            update_failure_queue(state, args.failures, retry_command)
+            rebuild_combined_output(args.result_dir, args.combined_output, state, manifest_keys)
             logger.warning("RUN_INTERRUPTED profile=%s name=%s", key, profile["name"])
             event_log.write(
                 "run_interrupted",
@@ -1443,21 +1483,11 @@ def main() -> int:
         run_status_counts[status] += 1
         state["updated_at_utc"] = utc_now()
         atomic_write_json(args.state, state)
-        update_failure_queue(state, args.failures)
-        rebuild_combined_output(
-            args.result_dir,
-            args.combined_output,
-            state,
-            manifest_total=len(all_profiles),
-        )
+        update_failure_queue(state, args.failures, retry_command)
+        rebuild_combined_output(args.result_dir, args.combined_output, state, manifest_keys)
 
-    failure_queue = update_failure_queue(state, args.failures)
-    combined = rebuild_combined_output(
-        args.result_dir,
-        args.combined_output,
-        state,
-        manifest_total=len(all_profiles),
-    )
+    failure_queue = update_failure_queue(state, args.failures, retry_command)
+    combined = rebuild_combined_output(args.result_dir, args.combined_output, state, manifest_keys)
     summary = {
         "run_id": run_id,
         "started_profiles": len(selected),
@@ -1480,7 +1510,7 @@ def main() -> int:
     logger.info("RUN_DONE %s", json.dumps(summary, ensure_ascii=False))
     event_log.write("run_done", **summary)
     print(json.dumps(summary, ensure_ascii=False, indent=2))
-    return 0
+    return 1 if run_status_counts["failed"] or run_status_counts["partial"] else 0
 
 
 if __name__ == "__main__":

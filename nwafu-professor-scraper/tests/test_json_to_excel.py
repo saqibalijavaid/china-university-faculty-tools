@@ -16,7 +16,7 @@ class ExcelExportTests(unittest.TestCase):
     def test_successful_records_round_trip_without_loss(self):
         long_text = "Research 😀 " * 4_000
         successful = {
-            "id": "16534910b7274f5bbf141ee305149714",
+            "id": "0" * 32,
             "source_index": 1,
             "status": "success",
             "name": "=Literal Professor Name",

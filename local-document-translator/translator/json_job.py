@@ -4,7 +4,6 @@ import json
 import logging
 import os
 import re
-from collections import OrderedDict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -40,6 +39,16 @@ class TranslationSummary:
     residual_chinese_units: int
 
 
+@dataclass(frozen=True)
+class DocumentPlan:
+    string_values: int
+    chinese_string_values: int
+    unique_chinese_values: int
+    names: set[str]
+    pieces: dict[str, list[TextPiece]]
+    units: list[str]
+
+
 def detect_json_style(raw: str) -> JsonStyle:
     final_newline = raw.endswith("\n")
     indent_match = re.search(r"\n([ \t]+)[\"}]", raw)
@@ -53,15 +62,15 @@ def detect_json_style(raw: str) -> JsonStyle:
     return JsonStyle(indent=indent, ensure_ascii=ensure_ascii, final_newline=final_newline)
 
 
-def iter_string_values(value: Any):
+def _iter_string_fields(value: Any, key: str | None = None):
     if isinstance(value, str):
-        yield value
+        yield key, value
     elif isinstance(value, Mapping):
-        for child in value.values():
-            yield from iter_string_values(child)
+        for child_key, child in value.items():
+            yield from _iter_string_fields(child, child_key)
     elif isinstance(value, list):
         for child in value:
-            yield from iter_string_values(child)
+            yield from _iter_string_fields(child)
 
 
 NAME_KEYS = {
@@ -81,23 +90,58 @@ NAME_KEYS = {
 }
 
 
-def _normalized_key(key: object) -> str:
-    return str(key).strip().lower().replace("-", "_").replace(" ", "_")
+CHINESE_TO_ENGLISH = {
+    "博士生导师": "Doctoral supervisor",
+    "教授、博士生导师": "Professor and doctoral supervisor",
+}
 
 
-def iter_chinese_name_values(value: Any):
-    if isinstance(value, Mapping):
-        for key, child in value.items():
-            if (
-                isinstance(child, str)
-                and contains_han(child)
-                and _normalized_key(key) in NAME_KEYS
-            ):
-                yield child
-            yield from iter_chinese_name_values(child)
-    elif isinstance(value, list):
-        for child in value:
-            yield from iter_chinese_name_values(child)
+def _is_name_key(key: str | None) -> bool:
+    if key is None:
+        return False
+    normalized = key.strip().lower().replace("-", "_").replace(" ", "_")
+    return normalized in NAME_KEYS
+
+
+def plan_document(
+    source: Any, max_chars: int, source_lang: str, target_lang: str
+) -> DocumentPlan:
+    glossary = CHINESE_TO_ENGLISH if (source_lang, target_lang) == ("zho_Hans", "eng_Latn") else {}
+    string_count = 0
+    chinese_count = 0
+    names: set[str] = set()
+    pieces: dict[str, list[TextPiece]] = {}
+    for key, text in _iter_string_fields(source):
+        string_count += 1
+        if not contains_han(text):
+            continue
+        chinese_count += 1
+        if _is_name_key(key):
+            names.add(text)
+        elif text not in pieces:
+            pieces[text] = [
+                TextPiece(glossary[piece.text], False)
+                if piece.translatable and piece.text in glossary
+                else piece
+                for piece in plan_text(text, max_chars)
+            ]
+
+    units = list(
+        dict.fromkeys(
+            piece.text
+            for text_pieces in pieces.values()
+            for piece in text_pieces
+            if piece.translatable
+        )
+    )
+    return DocumentPlan(
+        string_values=string_count,
+        chinese_string_values=chinese_count,
+        unique_chinese_values=len(names.union(pieces)),
+        names=names,
+        pieces=pieces,
+        units=units,
+    )
 
 
 def name_to_pinyin(text: str) -> str:
@@ -128,13 +172,19 @@ def assert_same_structure(source: Any, translated: Any, path: str = "$") -> None
         raise ValueError(f"Non-string value changed at {path}")
 
 
-def replace_string_values(value: Any, translations: Mapping[str, str]) -> Any:
+def replace_string_values(
+    value: Any, translations: Mapping[str, str], names: Mapping[str, str], key: str | None = None
+) -> Any:
     if isinstance(value, str):
-        return translations.get(value, value)
+        replacements = names if _is_name_key(key) else translations
+        return replacements.get(value, value)
     if isinstance(value, dict):
-        return {key: replace_string_values(child, translations) for key, child in value.items()}
+        return {
+            child_key: replace_string_values(child, translations, names, child_key)
+            for child_key, child in value.items()
+        }
     if isinstance(value, list):
-        return [replace_string_values(child, translations) for child in value]
+        return [replace_string_values(child, translations, names) for child in value]
     return value
 
 
@@ -156,25 +206,8 @@ class JsonTranslationJob:
         self.logger = logger or logging.getLogger(__name__)
 
     def translate_data(self, source: Any) -> tuple[Any, TranslationSummary]:
-        all_strings = list(iter_string_values(source))
-        chinese_values = [text for text in all_strings if contains_han(text)]
-        unique_chinese_values = list(OrderedDict.fromkeys(chinese_values))
-        name_values = list(OrderedDict.fromkeys(iter_chinese_name_values(source)))
-        name_value_set = set(name_values)
-
-        plans: dict[str, list[TextPiece]] = {
-            text: plan_text(text, self.max_chars)
-            for text in unique_chinese_values
-            if text not in name_value_set
-        }
-        units = list(
-            OrderedDict.fromkeys(
-                piece.text
-                for pieces in plans.values()
-                for piece in pieces
-                if piece.translatable
-            )
-        )
+        plan = plan_document(source, self.max_chars, self.cache.source_lang, self.cache.target_lang)
+        units = plan.units
 
         translated_units: dict[str, str] = {}
         missing: list[str] = []
@@ -188,8 +221,8 @@ class JsonTranslationJob:
         cache_hits = len(units) - len(missing)
         self.logger.info(
             "Found %d string values, %d Chinese-bearing values, %d unique units, %d cached",
-            len(all_strings),
-            len(chinese_values),
+            plan.string_values,
+            plan.chinese_string_values,
             len(units),
             cache_hits,
         )
@@ -213,16 +246,15 @@ class JsonTranslationJob:
         finally:
             progress.close()
 
-        translations: dict[str, str] = {
-            original: name_to_pinyin(original) for original in name_values
-        }
-        for original, pieces in plans.items():
+        names = {original: name_to_pinyin(original) for original in plan.names}
+        translations: dict[str, str] = {}
+        for original, pieces in plan.pieces.items():
             translations[original] = "".join(
                 translated_units[piece.text] if piece.translatable else piece.text
                 for piece in pieces
             )
 
-        result = replace_string_values(source, translations)
+        result = replace_string_values(source, translations, names)
         assert_same_structure(source, result)
         residual_count = sum(
             1
@@ -230,13 +262,13 @@ class JsonTranslationJob:
             if contains_han(translated_units.get(unit, ""))
         )
         summary = TranslationSummary(
-            string_values=len(all_strings),
-            chinese_string_values=len(chinese_values),
-            unique_chinese_values=len(unique_chinese_values),
+            string_values=plan.string_values,
+            chinese_string_values=plan.chinese_string_values,
+            unique_chinese_values=plan.unique_chinese_values,
             translation_units=len(units),
             cache_hits=cache_hits,
             translated_units=len(missing),
-            transliterated_name_values=len(name_values),
+            transliterated_name_values=len(names),
             residual_chinese_units=residual_count,
         )
         return result, summary

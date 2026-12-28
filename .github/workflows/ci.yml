@@ -26,6 +26,8 @@ jobs:
           cache: pip
           cache-dependency-path: zju-professor-scraper/requirements.txt
       - run: pip install -r requirements.txt
+      - name: Run offline unit tests
+        run: python -m unittest discover -s tests -v
       - name: Check both scripts compile
         run: python -m compileall extractor.py json_to_excel.py
       - name: Convert the sample to Excel and verify

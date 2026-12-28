@@ -29,7 +29,13 @@ def main() -> int:
     parser.add_argument("--state", type=Path, default=PROJECT_ROOT / "state/scrape_state.json")
     parser.add_argument("--failures", type=Path, default=PROJECT_ROOT / "state/failed_profiles.json")
     parser.add_argument("--result-dir", type=Path, default=PROJECT_ROOT / "results/professors")
-    parser.add_argument("--raw-dir", type=Path, default=PROJECT_ROOT / "raw_html/professors")
+    parser.add_argument(
+        "--raw-dir",
+        type=Path,
+        default=PROJECT_ROOT / "raw_html/professors",
+        help="Directory for recursive archive file and byte totals only. "
+        "Raw references are checked at their recorded paths, relative to the tool folder.",
+    )
     parser.add_argument("--output", type=Path, default=PROJECT_ROOT / "results/validation_report.json")
     args = parser.parse_args()
 
@@ -71,8 +77,8 @@ def main() -> int:
         errors.append("Department membership counts differ from manifest")
     if len(set(keys)) != len(keys):
         errors.append("Duplicate profile_key values found")
-    if len(set(source_urls)) != len(source_urls):
-        errors.append("Duplicate source_url values found")
+    if source_urls != [row[2] for row in actual_rows]:
+        errors.append("Profile source_url values differ from their manifest URLs")
 
     result_files = sorted(args.result_dir.glob("*.json"))
     if len(result_files) != len(manifest_rows):
@@ -114,6 +120,7 @@ def main() -> int:
 
     for item in professors:
         profile_key = item.get("profile_key", "<missing>")
+        warnings.extend(f"{profile_key}: {warning}" for warning in item.get("warnings", []))
         department_counts[item.get("manifest", {}).get("department_name")] += 1
         page = item.get("profile", {})
         page_types[page.get("page_type", "missing")] += 1

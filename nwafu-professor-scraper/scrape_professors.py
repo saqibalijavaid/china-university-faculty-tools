@@ -32,7 +32,7 @@ from urllib.parse import urljoin, urlsplit
 import requests
 from bs4 import BeautifulSoup, Tag
 
-from collect_faculty_urls import PROFILE_PATH, USER_AGENT
+from collect_faculty_urls import ALLOWED_PROFILE_HOSTS, PROFILE_PATH, USER_AGENT
 
 
 DEFAULT_URLS_FILE = "faculty_urls.json"
@@ -253,7 +253,15 @@ def unique_in_order(values: Iterable[str]) -> list[str]:
 
 
 def profile_id_from_url(url: str) -> str:
-    match = PROFILE_PATH.fullmatch(urlsplit(url).path)
+    parsed = urlsplit(url)
+    if parsed.scheme not in {"http", "https"}:
+        raise ValueError(f"Profile URL must use HTTP or HTTPS: {url}")
+
+    if parsed.hostname not in ALLOWED_PROFILE_HOSTS:
+        hosts = ", ".join(sorted(ALLOWED_PROFILE_HOSTS))
+        raise ValueError(f"Profile URL must use an allowed host ({hosts}): {url}")
+
+    match = PROFILE_PATH.fullmatch(parsed.path)
 
     if match is None:
         raise ValueError(f"Not a NWAFU professor detail URL: {url}")
@@ -1058,6 +1066,24 @@ def raw_path_for(profile_id: str, raw_directory: Path) -> Path:
     return raw_directory / f"{profile_id}.html"
 
 
+def read_verified_html(record: dict[str, Any], raw_directory: Path) -> bytes:
+    profile_id = str(record.get("id"))
+    raw_path = raw_path_for(profile_id, raw_directory)
+    try:
+        raw_html = raw_path.read_bytes()
+    except FileNotFoundError as error:
+        raise ValueError(
+            f"Successful profile {profile_id} has no raw HTML file."
+        ) from error
+    except OSError as error:
+        raise ValueError(f"Could not read raw HTML for {profile_id}: {error}") from error
+
+    if hashlib.sha256(raw_html).hexdigest() != record.get("content_sha256"):
+        raise ValueError(f"Raw HTML hash mismatch for {profile_id}.")
+
+    return raw_html
+
+
 def display_path(path: Path) -> str:
     try:
         return str(path.resolve().relative_to(Path.cwd().resolve()))
@@ -1121,18 +1147,10 @@ def verify_results(
 
     for record in results:
         if record.get("status") == "success":
-            profile_id = str(record.get("id"))
-            raw_path = raw_path_for(profile_id, raw_directory)
-
-            if not raw_path.exists():
-                issues.append(f"Successful profile {profile_id} has no raw HTML file.")
-                continue
-
-            expected_hash = record.get("content_sha256")
-            actual_hash = hashlib.sha256(raw_path.read_bytes()).hexdigest()
-
-            if expected_hash != actual_hash:
-                issues.append(f"Raw HTML hash mismatch for {profile_id}.")
+            try:
+                read_verified_html(record, raw_directory)
+            except ValueError as error:
+                issues.append(str(error))
 
     return issues
 
@@ -1331,15 +1349,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     first_request = True
 
     for position, record in enumerate(results):
+        repair_issue = None
         if record.get("status") == "success" and not arguments.refresh:
-            if record.get("parser_version") == PARSER_VERSION:
-                continue
+            try:
+                raw_html = read_verified_html(record, raw_directory)
+            except ValueError as error:
+                repair_issue = str(error)
+            else:
+                if record.get("parser_version") == PARSER_VERSION:
+                    continue
 
-            raw_path = raw_path_for(record["id"], raw_directory)
-
-            if raw_path.exists():
                 try:
-                    raw_html = raw_path.read_bytes()
                     parsed = extract_page(
                         raw_html,
                         record["url"],
@@ -1355,11 +1375,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     )
                     continue
                 except Exception as error:
-                    print(
-                        f"[{position + 1}/{len(results)}] Could not reparse "
-                        f"saved HTML: {error}; fetching again",
-                        flush=True,
-                    )
+                    repair_issue = f"Could not reparse saved HTML: {error}"
 
         if arguments.reparse_only:
             continue
@@ -1374,6 +1390,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         fetched_this_run += 1
         url = record["url"]
         profile_id = record["id"]
+        if repair_issue:
+            print(f"  {repair_issue} Fetching again.", flush=True)
         print(f"[{position + 1}/{len(results)}] Fetching {url}", flush=True)
 
         try:
@@ -1425,48 +1443,47 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
                 continue
 
-        fetched_at = utc_now()
         raw_path = raw_path_for(profile_id, raw_directory)
-
-        try:
-            atomic_write_bytes(response.content, raw_path)
-            parsed = extract_page(response.content, url, response.url)
-        except Exception as error:
-            # Raw HTML may still exist and always remains available for a later
-            # parser fix. Parsing failures are records, never omissions.
-            results[position] = {
-                "id": profile_id,
-                "source_index": position + 1,
-                "url": url,
-                "final_url": response.url,
-                "status": "parse_error",
-                "fetched_at": fetched_at,
-                "attempts": attempts,
-                "http_status": response.status_code,
-                "raw_html_file": display_path(raw_path),
-            "content_sha256": hashlib.sha256(response.content).hexdigest(),
-            "parser_version": PARSER_VERSION,
-            "error": f"{type(error).__name__}: {error}",
-            }
-            atomic_write_json(results, output_path)
-            print(f"  HTML saved, but parsing failed: {error}", flush=True)
-            continue
-
         fetch_record = {
             "id": profile_id,
             "source_index": position + 1,
             "url": url,
             "final_url": response.url,
-            "status": "success",
-            "fetched_at": fetched_at,
+            "fetched_at": utc_now(),
             "attempts": attempts,
             "http_status": response.status_code,
             "content_type": response.headers.get("Content-Type"),
             "response_encoding": response.encoding,
             "response_bytes": len(response.content),
-            "raw_html_file": display_path(raw_path),
             "content_sha256": hashlib.sha256(response.content).hexdigest(),
         }
+
+        try:
+            atomic_write_bytes(response.content, raw_path)
+        except Exception as error:
+            results[position] = {
+                **fetch_record,
+                "status": "save_error",
+                "error": f"{type(error).__name__}: {error}",
+            }
+            atomic_write_json(results, output_path)
+            print(f"  Could not save HTML to {raw_path}: {error}", flush=True)
+            continue
+
+        fetch_record["raw_html_file"] = display_path(raw_path)
+        try:
+            parsed = extract_page(response.content, url, response.url)
+        except Exception as error:
+            results[position] = {
+                **fetch_record,
+                "status": "parse_error",
+                "parser_version": PARSER_VERSION,
+                "error": f"{type(error).__name__}: {error}",
+            }
+            atomic_write_json(results, output_path)
+            print(f"  HTML saved, but parsing failed: {error}", flush=True)
+            continue
+
         results[position] = successful_record(fetch_record, parsed)
         atomic_write_json(results, output_path)
         print(
@@ -1501,7 +1518,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"  Raw HTML: {raw_directory}")
     print(f"  Audit report: {audit_path}")
 
-    if statuses.get("error", 0) or statuses.get("parse_error", 0):
+    if any(statuses[status] for status in ("error", "save_error", "parse_error")):
         return 1
 
     return 0

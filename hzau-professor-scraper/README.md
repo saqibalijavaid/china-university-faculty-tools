@@ -125,7 +125,7 @@ There are no tool-specific environment variables or configuration files. Use com
 | Option | Default | Effect |
 |---|---|---|
 | `--manifest` | `department_professors.json` | Read the collector's JSON, including department and professor order |
-| `--result-dir` | `results/professors` | Store individual JSON checkpoints and read them back for the combined dataset |
+| `--result-dir` | `results/professors` | Store individual JSON checkpoints and combine those matching current manifest keys |
 | `--combined-output` | `results/all_professors.json` | Write the combined dataset |
 | `--summary-output` | `results/scrape_summary.json` | Write the final run summary |
 | `--raw-dir` | `raw_html/professors` | Store profile and section responses |
@@ -140,7 +140,7 @@ There are no tool-specific environment variables or configuration files. Use com
 | `--timeout` | `30.0` | Read timeout per request in seconds, as a float |
 | `--max-attempts` | `3` | Total attempts per GET, including the first. Values below one become one. |
 
-Filters combine. For example, `--retry-failed --force` still restricts selection to retryable keys. A name can match several memberships. An empty or whitespace-only name list leaves the name filter off. The scraper checks `--limit` after adding a match, so zero and negative limits select one eligible membership if available.
+Filters combine. For example, `--retry-failed --force` still restricts selection to retryable keys. A name can match several memberships. An empty or whitespace-only name list leaves the name filter off. The scraper rejects zero and negative limits with an argument error and exits 2 before selecting profiles.
 
 ### Validator
 
@@ -209,7 +209,7 @@ python collect_department_professors.py
 
 The collector parses the department page before writing the HTML, JSON and CSV. It exits 0 and prints a JSON summary with `source_url`, `department_count`, `professor_membership_count`, `unique_detail_url_count`, `validation_status` and absolute paths in `html_output`, `json_output` and `csv_output`. A successful parse reports `"validation_status": "passed"`. The collector stops with an exception on request, parsing or write errors.
 
-If the membership count exceeds the unique URL count, inspect `extraction_audit.duplicate_detail_urls` before scraping. A repeated URL uses the same profile key and can cause validation to fail.
+If the membership count exceeds the unique URL count, inspect `extraction_audit.duplicate_detail_urls` before scraping. Each membership gets its own profile key, checkpoint and raw directory, even when several memberships share a URL.
 
 ### Verify the snapshot
 
@@ -255,7 +255,9 @@ PROFILE_START 1/1 key=index-3d1d858bcd name=Zhang San department=Example Departm
 PROFILE_DONE key=index-3d1d858bcd name=Zhang San status=success sections=0 errors=0
 ```
 
-A normally completed run ends with `RUN_DONE` and prints the same summary as indented JSON. It exits 0 even if profiles failed or the selection was empty. Check `run_status_counts` for this run, `state_status_counts` for saved progress, `failed_or_partial_profile_count` for outstanding work and `stored_professor_count` for readable checkpoints. The HTTP counters count attempts, including retries.
+A normally completed run writes all outputs, logs `RUN_DONE` and prints the summary as indented JSON. It exits 1 if any selected profile ended `failed` or `partial`. It exits 0 if all selected profiles succeeded or the selection was empty.
+
+Check `run_status_counts` for this run, `state_status_counts` for saved progress on current manifest keys, `failed_or_partial_profile_count` for outstanding work in state and `stored_professor_count` for readable checkpoints. The HTTP counters count attempts, including retries.
 
 ### Resume or retry
 
@@ -275,7 +277,7 @@ To resume all unfinished work, including profiles never started, rerun the defau
 python scrape_professor_details.py
 ```
 
-To retry only the four unfinished states in the table, use the following command. The scraper reads state directly, so editing the queue alone has no effect. Use this command in your activated environment even if the queue's `retry_command` shows a Unix-specific interpreter path.
+To retry only the four unfinished states in the table, use the following command. The scraper reads state directly, so editing the queue alone has no effect. The queue's `retry_command` uses `python` and includes every non-default path option from the run, quoted for a POSIX shell. Run it from the same working directory with the environment activated.
 
 ```bash
 python scrape_professor_details.py --retry-failed
@@ -298,12 +300,12 @@ The validator prints the report as JSON and writes `results/validation_report.js
 The validator checks all of the following.
 
 - Exactly 177 manifest memberships and matching department, name and URL tuples in the combined data.
-- Unique profile keys and source URLs, matching individual file counts and keys, and no unreadable files reported by the scraper.
+- Unique profile keys, source URLs matching each membership, matching individual file counts and keys, and no unreadable files reported by the scraper.
 - All-success status counts in state and results, an empty queue and no embedded profile or section errors.
 - No explicit section count mismatches or failed record details.
 - A raw home file for each profile, matching its saved SHA-256 when present, and existing files for recorded list-page and detail references.
 
-The report counts page types, section and detail statuses, images and published emails. Missing emails and images are informational. The validator initializes `warnings` as an empty list and does not collect per-profile warnings. A pilot alone will fail the full coverage checks.
+The report counts page types, section and detail statuses, images and published emails. Missing emails and images are informational. The validator lists each profile warning in `warnings` with its profile key. Warnings alone leave the report valid. A pilot alone will fail the full coverage checks.
 
 ### Export to Excel
 
@@ -336,7 +338,7 @@ python validate_results.py --manifest results/run1/catalog.json --combined resul
 python json_to_excel.py results/run1/combined.json results/run1/professors.xlsx
 ```
 
-For a custom resume or retry, reuse the same scraper paths. Keep the combined JSON and other reports outside the individual result directory because the scraper reads every top-level `*.json` file there.
+For a custom resume or retry, reuse the same scraper paths. The scraper combines only checkpoints for current manifest keys. Keep the combined JSON and other reports outside the individual result directory because the validator counts every top-level `*.json` file there.
 
 ## Output
 
@@ -359,9 +361,9 @@ The scripts create parent directories as needed. JSON and logs use UTF-8. The CS
 | `logs/scrape_<run-id>.log` | Text | Run and profile messages, warnings and exceptions. The UTC run ID uses `YYYYMMDDTHHMMSSZ`. |
 | `logs/events.jsonl` | JSON Lines | Append-only run, profile and request events with UTC timestamps and run IDs |
 | `results/professors/<key>.json` | JSON | One checkpoint per saved successful or partial profile |
-| `results/all_professors.json` | JSON | All readable checkpoints in filename order, counts and unreadable file entries |
+| `results/all_professors.json` | JSON | Readable checkpoints for current manifest keys in filename order, counts and unreadable file entries |
 | `results/scrape_summary.json` | JSON | Latest normally completed run's counts, file paths and completion time |
-| `results/validation_report.json` | JSON | Validation result, errors, coverage, status and archive statistics |
+| `results/validation_report.json` | JSON | Validation result, errors, profile warnings, coverage, status and archive statistics |
 | `hzau_professors.xlsx` | Excel | Readable profile rows and complete JSON in two sheets |
 
 The collector and detail scraper use temporary files in the destination directory and replace each target individually. The exporter uses a temporary `<output-stem>.<random>.xlsx` in the output directory. The validator writes its report directly.
@@ -385,7 +387,9 @@ The manifest contains `university`, `college`, `faculty_catalog_url`, `source_ur
 
 ### Profile and section fields
 
-The combined JSON contains `generated_at_utc`, `manifest_professor_count`, `stored_professor_count`, `state_status_counts`, `unreadable_result_files` and `professors`. Each entry in `professors` is the full checkpoint object. The key combines a sanitized URL-based slug with the first 10 SHA-1 hex digits of the original profile URL.
+The combined JSON contains `generated_at_utc`, `manifest_professor_count`, `stored_professor_count`, `state_status_counts`, `unreadable_result_files` and `professors`. Each entry in `professors` is the full checkpoint object.
+
+The key combines a sanitized URL-based slug with the first 10 SHA-1 hex digits of the original profile URL. Unique URLs keep their existing keys. For repeated URLs, the scraper appends a 10-digit hexadecimal digest of the department and professor names. Further copies of the same membership get a numbered suffix starting at `-2`. The scraper fetches these memberships separately when upgrading from an older shared checkpoint.
 
 | Record area | Fields and meaning |
 |---|---|
@@ -471,7 +475,8 @@ The exporter writes text as strings, replaces illegal control characters and sho
 | [validate_results.py](validate_results.py) | Check coverage, statuses, files and hashes |
 | [json_to_excel.py](json_to_excel.py) | Build and verify the two-sheet workbook |
 | [tests/test_collect_department_professors.py](tests/test_collect_department_professors.py) | Check the local catalog snapshot |
-| [tests/test_scrape_professor_details.py](tests/test_scrape_professor_details.py) | Exercise profile, list and pagination parsers with inline HTML |
+| [tests/test_scrape_professor_details.py](tests/test_scrape_professor_details.py) | Exercise parsers with inline HTML and run the scraper with mocked profiles |
+| [tests/test_validate_results.py](tests/test_validate_results.py) | Check validation reports and archive handling with fictional data |
 | [tests/test_json_to_excel.py](tests/test_json_to_excel.py) | Test workbook export and JSON reconstruction with temporary data |
 
 ## Testing
@@ -480,13 +485,15 @@ The exporter writes text as strings, replaces illegal control characters and sho
 python -m unittest discover -s tests -v
 ```
 
-The suite runs offline, and all 12 tests run on a fresh clone. The department catalog page the snapshot tests need, `raw_html/xxyjzx.html`, is committed as a fixture (it is the public faculty listing). If you delete it, the snapshot test class is skipped with `Run collect_department_professors.py first`, and re-collecting it from the live site may change the expected counts.
+The suite runs offline, and all 22 tests run on a fresh clone. The department catalog page the snapshot tests need, `raw_html/xxyjzx.html`, is committed as a fixture (it is the public faculty listing). If you delete it, the snapshot test class is skipped with `Run collect_department_professors.py first`, and re-collecting it from the live site may change the expected counts.
 
 - Six detail tests cover HTTP-to-HTTPS conversion, named and unlinked list records, JavaScript placeholders, album thumbnails, known and unknown profile fields, supplied decoded values, college articles and pagination.
+- Seven scraper tests cover limits, retry commands, membership keys, checkpoint selection, exit codes and interruption.
+- Three validator tests cover profile warnings, repeated URLs, archive totals, recorded file references and help text.
 - One Excel test checks the two-sheet layout, literal formula-like text, long Unicode values, chunking and lossless reconstruction.
 - Five snapshot tests reparse `raw_html/xxyjzx.html` using the original department URL. They check totals, department order and counts, names and URLs, a known relative link and audit flags.
 
-The tests exercise parsers and export locally. Use the validator separately for a completed scrape. See the [contribution guide](../CONTRIBUTING.md) for repository testing practices.
+The scraper and validator tests use fictional records in temporary directories. Use the validator separately for a completed scrape. See the [contribution guide](../CONTRIBUTING.md) for repository testing practices.
 
 ## Troubleshooting
 
@@ -496,14 +503,15 @@ The tests exercise parsers and export locally. Use the validator separately for 
 | Catalog timeout or HTTP error | Check connectivity and the response from the department URL. Retry later. For a slow response, try `python collect_department_professors.py --timeout 120`. |
 | `No department records were found` or incomplete anchors | Check that the requested page still uses the department selectors. The collector parses before writing, so older files may still be present after a failed fetch. |
 | `Invalid department manifest` | Run the collector first or pass its JSON path with `--manifest`. The scraper expects a `departments` array. |
+| `--limit: must be at least 1` | Pass a positive integer or omit `--limit` to select every eligible membership. |
 | `selected=0` | Check the exact names, ASCII comma separators and saved statuses. A retry selects only outstanding keys. A normal run skips successful keys. |
-| `PROFILE_FAILED`, `SECTION_FAILED` or `DETAIL_FAILED` | Inspect `logs/events.jsonl` for the request stage, URL, status and exception. Check the queue and retry after the problem clears. For repeated 429 responses, pause and increase `--delay` before resuming. |
+| Scraper exits 1 after `RUN_DONE` | Check `run_status_counts` and the queue for failed or partial profiles. Inspect `logs/events.jsonl` for the request stage, URL, status and exception. Use the queue's `retry_command` after the problem clears. For repeated 429 responses, pause and increase `--delay` before resuming. |
 | Persistent `partial` status | Inspect `errors`, `warnings` and `home.html` for the affected key. A changed template can trigger the fallback. Compare `declared_total` with `records_extracted` for count errors. A retry repeats the same parsing rules. |
 | Interrupted run or stale summary | Rerun with the same manifest, state and output paths. A hard stop can leave `in_progress` and an older queue, combined file or summary. A normal run rebuilds the queue and combined file from saved data. |
 | Missing checkpoint or raw file for a successful profile | Restore the matching file from backup or refresh that profile with `--force --names` and its exact catalog name. State alone determines whether to skip it. |
 | Validation fails after a pilot | Run the full scrape, resolve outstanding statuses and validate again. The validator requires the entire manifest. |
 | `expected 177` or snapshot assertions fail | Compare the catalog counts and department order with the saved page. A genuine roster change requires updating the fixed expectations in the validator and snapshot tests. |
-| Duplicate keys, extra files or membership mismatch | Check the catalog audit and the individual result directory. A changed manifest can leave old files and state entries. Use fresh paths for a new catalog. Repeated URLs share one key and can overwrite each other. |
+| Duplicate keys, extra files or membership mismatch | Check the catalog audit and the individual result directory. A changed manifest can leave old files and state entries that the validator counts. Use fresh paths for a new catalog. |
 | Empty export, duplicate IDs or workbook write error | Check the input JSON and its `professors` array. Close the destination workbook in Excel and check directory permissions. Run the exporter again after correcting the input or path. |
 
 ## Responsible use

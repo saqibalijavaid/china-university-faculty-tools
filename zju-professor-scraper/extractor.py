@@ -1,5 +1,5 @@
 import requests
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, ParserRejectedMarkup
 import json
 import os
 import re
@@ -13,8 +13,7 @@ CHINESE_CHARACTERS = re.compile(r"[一-鿿]")
 
 USAGE = "Usage: python extractor.py <ids_file> [output_file] [--refresh]"
 
-# person.zju.edu.cn/robots.txt disallows crawling these profiles. They are skipped
-# even if someone puts them in the ID list.
+# ZJU's robots.txt disallows crawling this profile, even on refresh.
 DISALLOWED_IDS = {"0091227"}
 
 flags = [arg for arg in sys.argv[1:] if arg.startswith("--")]
@@ -24,9 +23,9 @@ unknown = [flag for flag in flags if flag != "--refresh"]
 
 if unknown or len(positional) not in (1, 2):
     if unknown:
-        print(f"Unknown option: {unknown[0]}")
-    print(USAGE)
-    exit()
+        print(f"Unknown option: {unknown[0]}", file=sys.stderr)
+    print(USAGE, file=sys.stderr)
+    sys.exit(2)
 
 # Re-scrape professors already saved, instead of skipping them
 refresh = "--refresh" in flags
@@ -139,12 +138,15 @@ def save_results():
 
 
 def store(record):
-    """Update this ID's record if it is already saved, otherwise append it."""
+    """Save the latest result, preserving a successful profile on failure."""
     position = index_by_id.get(record["id"])
 
     if position is None:
         index_by_id[record["id"]] = len(results)
         results.append(record)
+    elif "error" in record and "error" not in results[position]:
+        print("Keeping the saved profile.")
+        return
     else:
         results[position] = record
 
@@ -158,14 +160,16 @@ with open(ids_file, "r", encoding="utf-8") as f:
         if line.strip()
     ]
 
-skipped = 0
+skipped_saved = 0
+skipped_excluded = 0
 fetched = 0
+failed_attempts = 0
 
 for index, professor_id in enumerate(professor_ids):
 
     if professor_id in DISALLOWED_IDS:
         print(f"Skipping {professor_id} (robots.txt asks crawlers not to fetch it)")
-        skipped += 1
+        skipped_excluded += 1
         continue
 
     # Already saved and not a failed attempt, so there is nothing to fetch.
@@ -178,7 +182,7 @@ for index, professor_id in enumerate(professor_ids):
         and "error" not in results[position]
     ):
         print(f"Skipping {professor_id} (already saved)")
-        skipped += 1
+        skipped_saved += 1
         continue
 
     # Be polite to the server between requests
@@ -189,44 +193,33 @@ for index, professor_id in enumerate(professor_ids):
 
     url = f"https://person.zju.edu.cn/en/{professor_id}"
 
+    failure = None
+    failure_prefix = ""
     try:
         response = requests.get(url, timeout=30)
         response.raise_for_status()
+        soup = BeautifulSoup(response.text, "html.parser")
+        profile_top = soup.select_one(".personal_top")
+        if not profile_top:
+            failure = "Profile header not found"
     except requests.RequestException as error:
+        failure = str(error)
+        failure_prefix = "Failed to fetch: "
+    except ParserRejectedMarkup as error:
+        failure = f"Failed to parse: {error}"
+
+    if failure is not None:
+        failed_attempts += 1
         print("=" * 60)
         print(f"ID: {professor_id}")
-        print(f"Failed to fetch: {error}")
+        print(f"{failure_prefix}{failure}")
+        store({"id": professor_id, "url": url, "error": failure})
         print()
-
-        store({
-            "id": professor_id,
-            "url": url,
-            "error": str(error),
-        })
-
         continue
-
-    soup = BeautifulSoup(response.text, "html.parser")
 
     # -------------------------
     # Profile header
     # -------------------------
-
-    profile_top = soup.select_one(".personal_top")
-
-    if not profile_top:
-        print("=" * 60)
-        print(f"ID: {professor_id}")
-        print("Profile header not found")
-        print()
-
-        store({
-            "id": professor_id,
-            "url": url,
-            "error": "Profile header not found",
-        })
-
-        continue
 
     name_element = profile_top.select_one(".personal_name")
 
@@ -402,6 +395,9 @@ succeeded = len([item for item in results if "error" not in item])
 failed = len(results) - succeeded
 
 print("=" * 60)
-print(f"Fetched {fetched}, skipped {skipped} already saved")
+print(
+    f"Fetched {fetched}, {failed_attempts} failed this run, "
+    f"skipped {skipped_saved} already saved, {skipped_excluded} excluded"
+)
 print(f"{output_file} now holds {succeeded} professor(s), {failed} failed")
 print("=" * 60)

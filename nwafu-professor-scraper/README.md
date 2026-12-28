@@ -132,7 +132,7 @@ python json_to_excel.py --help
 | `--refresh` | Off | Fetch existing successes again, subject to the limit. |
 | `--reparse-only` | Off | Skip network requests and reparse eligible saved successes. |
 
-Use the collector's output or check custom URLs before running the scraper. The scraper validates the path and deduplicates by ID, but it accepts other hosts. It keeps the first URL for each ID.
+For a custom URL list, use absolute HTTP or HTTPS URLs on `dkxy.nwafu.edu.cn` or `dkxy.nwsuaf.edu.cn` with the path `/en/Faculty/<32-hex-digit-id>.htm`. The scraper validates every entry before fetching. An invalid URL stops initialization. The scraper keeps the first URL for each case-insensitive ID.
 
 ### json_to_excel.py
 
@@ -148,7 +148,7 @@ The scripts define these constants. The path constants correspond to the CLI def
 | File | Name | Default and effect |
 | --- | --- | --- |
 | `collect_faculty_urls.py` | `INDEX_URL`, `DEFAULT_OUTPUT_FILE` | Faculty index URL and `faculty_urls.json`. |
-| `collect_faculty_urls.py` | `ALLOWED_PROFILE_HOSTS`, `PROFILE_PATH` | The two college hosts and case-insensitive path pattern `^/en/Faculty/([0-9a-f]{32})\.htm$`. The scraper also uses the path pattern. |
+| `collect_faculty_urls.py` | `ALLOWED_PROFILE_HOSTS`, `PROFILE_PATH` | Both scripts use the two college hosts and case-insensitive path pattern `^/en/Faculty/([0-9a-f]{32})\.htm$`. |
 | `collect_faculty_urls.py` | `USER_AGENT` | Both network stages send `Mozilla/5.0 (compatible; NWAFUFacultyResearch/1.0; +https://dkxy.nwafu.edu.cn/en/Faculty/index.htm)`. |
 | `scrape_professors.py` | `DEFAULT_URLS_FILE`, `DEFAULT_OUTPUT_FILE`, `DEFAULT_RAW_DIRECTORY`, `DEFAULT_AUDIT_FILE` | `faculty_urls.json`, `professors.json`, `raw_html`, `scrape_audit.json` respectively. |
 | `scrape_professors.py` | `PARSER_VERSION` | `4`. A different or missing version on a saved success triggers a local reparse when possible. |
@@ -217,10 +217,10 @@ Requests run sequentially. Request failures without an HTTP status, HTTP 429, an
 
 | Command | Behavior |
 | --- | --- |
-| `python scrape_professors.py` | Skip successes with the current parser version. For older successes, try the saved HTML first and fetch again if it is missing or reparsing fails. Fetch pending and failed records again. |
+| `python scrape_professors.py` | Check the saved HTML for each success. Skip current successes with a matching SHA-256 hash and reparse older successes with a matching hash. Fetch again if the HTML is missing, unreadable, or fails the hash check, or if reparsing fails. Retry pending and failed records. |
 | `python scrape_professors.py --limit 3` | Stop at the next eligible fetch after processing three profiles over the network. Retries and the alternate host count toward the same profile. Local reparses do not consume the limit. |
-| `python scrape_professors.py --refresh` | Fetch all profiles again. A failed refresh replaces the prior success with an error record. |
-| `python scrape_professors.py --reparse-only` | Reparse only successes with an older or missing parser version and available HTML. Skip current successes, pending records, and failures. If reparsing fails, the saved record remains in place. |
+| `python scrape_professors.py --refresh` | Fetch all profiles again. A failed refresh replaces the prior success with an `error`, `save_error`, or `parse_error` record. |
+| `python scrape_professors.py --reparse-only` | Reparse only successes with an older or missing parser version and verified HTML. Skip current successes, pending records, and failures. If reparsing fails, the saved record remains in place. The audit reports HTML integrity issues without fetching. |
 
 To refresh just the first three profiles, run
 
@@ -262,7 +262,7 @@ python json_to_excel.py data/professors.json data/professors.xlsx
 | Code | Meaning |
 | --- | --- |
 | `0` | Success or help. A scrape can exit successfully with pending records or extraction warnings. |
-| `1` | Collection failed, scrape initialization failed, the audit found integrity issues, a record has status `error` or `parse_error`, or Excel export failed. |
+| `1` | Collection failed, scrape initialization failed, the audit found integrity issues, a record has status `error`, `save_error`, or `parse_error`, or Excel export failed. |
 | `2` | Invalid command-line arguments reported by `argparse`. |
 
 ## Output
@@ -288,7 +288,8 @@ Every record has a lowercase `id`, a one-based `source_index` in the deduplicate
 | --- | --- |
 | `pending` | None for a newly seeded record. |
 | `error` | `fetched_at`, `attempts`, `http_status`, `error`, `alternate_url_attempted`, and `alternate_error`. The status code can be null for a connection failure. If the alternate host also fails, the status code describes the original request. |
-| `parse_error` | `fetched_at`, `attempts`, `http_status`, `final_url`, `raw_html_file`, `content_sha256`, `parser_version`, and `error`. This status also covers failure to write the HTML, so check that the file exists. |
+| `save_error` | The scraper fetched the response but could not save the HTML. The record includes `fetched_at`, `attempts`, `http_status`, `final_url`, `content_type`, `response_encoding`, `response_bytes`, `content_sha256`, and `error`. |
+| `parse_error` | The scraper saved the HTML but parsing failed. The record includes the same fields as `save_error` plus `raw_html_file` and `parser_version`. |
 | `success` | The profile fields in [What it collects](#what-it-collects) plus the fetch and parser details shown below. |
 
 Timestamps use UTC. `attempts` counts fetch attempts for the profile, including the alternate host. `final_url` records the response URL after redirects or fallback. `response_encoding` comes from Requests. The scraper parses the response bytes directly. `content_sha256` hashes those bytes. The saved path is relative to the working directory when possible.
@@ -415,7 +416,7 @@ Top-level links, images, and metadata use one-based `index` values. Links contai
 | `input_url_count`, `result_record_count`, `status_counts` | Input count after deduplication, result count, and counts by status. |
 | `all_input_urls_accounted_for` | The result IDs match the input IDs in order. |
 | `no_pending_records` | No pending records remain. Failed records can still be present. |
-| `integrity_passed`, `integrity_issues` | Checks record count, ID order, duplicate IDs, and the presence and SHA-256 hash of each successful profile's HTML. |
+| `integrity_passed`, `integrity_issues` | Checks record count, ID order, and duplicate IDs. For each success, checks that the HTML is readable and its SHA-256 hash matches the record. |
 | `raw_html_file_count` | Number of `*.html` files directly in the raw directory, including files left from previous runs. |
 | `successful_record_checks` | Checks `all_have_names`, `all_have_content_text`, `all_have_full_page_text`, `all_have_sections`, and `all_have_raw_html_hashes` across successes. All five return true when there are no successes. |
 | `structured_totals` | Sums the numeric fields in each successful record's `audit`. |
@@ -442,7 +443,7 @@ The exporter writes strings as text, including strings beginning with `=`. It sh
 | [scrape_professors.py](scrape_professors.py) | Profile fetching, parsing, resume logic, and audit. |
 | [json_to_excel.py](json_to_excel.py) | Workbook generation and verification. |
 | [tests/test_collect_faculty_urls.py](tests/test_collect_faculty_urls.py) | URL extraction and JSON writing tests. |
-| [tests/test_scrape_professors.py](tests/test_scrape_professors.py) | Profile parsing, result seeding, and audit tests. |
+| [tests/test_scrape_professors.py](tests/test_scrape_professors.py) | Profile parsing, result seeding, audit, and CLI tests. |
 | [tests/test_json_to_excel.py](tests/test_json_to_excel.py) | Excel export and reconstruction test. |
 
 ## Testing
@@ -453,7 +454,7 @@ From the tool directory with the virtual environment active, run the test suite.
 python -m unittest discover -s tests -v
 ```
 
-The seven tests use local HTML snippets and temporary files. They cover link filtering and deduplication, JSON output, profile fields and section classification, tables and attachments, result ordering, HTML hash checks, and Excel reconstruction with long Unicode text and formula-like strings. They run offline and require no prior scrape.
+The 12 tests use fictional HTML snippets, temporary files, and mocked HTTP requests. They cover link filtering and deduplication, custom URL validation, JSON output, profile parsing, result ordering, save and parse failures, retries, HTML integrity checks and repairs, and Excel reconstruction with long Unicode text and formula-like strings. They run offline and require no prior scrape.
 
 See the [contribution guide](../CONTRIBUTING.md) before submitting changes. Keep tests and CI offline.
 
@@ -464,9 +465,9 @@ See the [contribution guide](../CONTRIBUTING.md) before submitting changes. Keep
 | `ModuleNotFoundError` | Activate `.venv` and run `pip install -r requirements.txt` from the tool directory. |
 | `Could not fetch` or repeated timeouts | Check connectivity to the college hosts. Use a positive `--timeout` such as `60`. For HTTP 429, pause before retrying and increase `--delay`. |
 | `No faculty profile URLs were found` | Check the index URL and look for links matching the supported hosts and paths. The previous URL file is preserved. |
-| `Could not initialize scrape` | Check the input and existing results paths. Both files must contain JSON arrays if present. Regenerate a missing or empty URL list. Back up malformed results before starting with a new output path. |
-| `error` or `parse_error` | Inspect `unavailable_or_failed_profiles` and the corresponding record. Check the raw directory's write permissions and inspect any saved HTML. A normal rerun fetches failed profiles again. |
-| Missing HTML or `Raw HTML hash mismatch` | Restore the matching HTML or use the original `--raw-dir`. A normal rerun skips current successes even when the file is missing. Use `--refresh` to fetch again if you cannot restore it. |
+| `Could not initialize scrape` | Check the input and existing results paths. Both files must contain JSON arrays if present. Regenerate a missing or empty URL list. For custom URLs, check the scheme, host, and profile path. Back up malformed results before starting with a new output path. |
+| `error`, `save_error`, or `parse_error` | Inspect `unavailable_or_failed_profiles` and the corresponding record. For `save_error`, check free space and write permissions in the raw directory. For `parse_error`, inspect the saved HTML. A normal rerun fetches failed profiles again. |
+| Missing HTML, `Could not read raw HTML`, or `Raw HTML hash mismatch` | Check `--raw-dir` and read permissions. A normal rerun reports the issue and fetches the affected profile again. To reuse a saved copy, restore the matching HTML before rerunning. |
 | Empty or unexpected profile fields | Review the warnings and compare the saved page with `content_text`. The parser tries `.sort_rightcont .cont`, `.sort_right .cont`, `.sort_rightcont`, `main`, `article`, and `.cont` in order. It takes the match with the most text for the first selector that matches, or falls back to the body. |
 | `Excel export failed` | Check for at least one success and unique string IDs. Close the destination workbook if open, check write permissions, and retry. |
 | A traceback while saving results or the audit | Check free space and directory permissions. Resume with the same paths after correcting the problem. |

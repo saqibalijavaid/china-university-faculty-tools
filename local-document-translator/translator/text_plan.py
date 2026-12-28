@@ -82,7 +82,7 @@ def _plan_unprotected(text: str, max_chars: int) -> list[TextPiece]:
     for line in re.split(r"(\r\n|\r|\n)", text):
         if not line:
             continue
-        if line in {"\r\n", "\r", "\n"}:
+        if line.isspace():
             pieces.append(TextPiece(line, False))
             continue
         leading = line[: len(line) - len(line.lstrip())]

@@ -36,7 +36,7 @@ The scraper requests `https://person.zju.edu.cn/en/<id>` for each eligible ID. I
 | `address` | Office address with the first `Address` label removed | `Animal Science Bld E215, Zhejiang University Zijingang Campus` |
 | `research` | Research topics as a list of text fragments | `["Statistic Genomics and Bioinformatics", "Functional Genomics and Molecular Breeding"]` |
 | `tabs` | Profile navigation labels | `["Biography", "Courses", "Publications", "Research Supports"]` |
-| `error` | Request exception message or missing header message, only on failure | `Profile header not found` |
+| `error` | Request or parsing error in a failed record | `Profile header not found` |
 
 Successful records use `null` for missing scalar fields and `[]` for missing lists. A present but empty text element can yield an empty string. Failed records contain only `id`, `url`, and `error`.
 
@@ -174,16 +174,16 @@ python extractor.py ids.txt
 
 To resume after an interruption or add IDs, edit `ids.txt` and run the same command. The scraper loads the existing list, keeps the last record for each duplicate ID, and skips saved records without an `error` key. Records for IDs removed from the input list stay in the output.
 
-The scraper saves after each success or failure and once more at the end. It makes one fetch attempt per eligible input line. A failed ID is eligible again on its next occurrence, including on a later run. There is no automatic retry loop.
+The scraper saves each new or updated record and writes the full list again at the end. It makes one fetch attempt per eligible input line. An ID with a saved error is eligible again on its next occurrence, including on a later run. There is no automatic retry loop.
 
 For example, a run with two saved successes and the excluded ID prints this summary.
 
 ```text
-Fetched 0, skipped 3 already saved
+Fetched 0, 0 failed this run, skipped 2 already saved, 1 excluded
 results.json now holds 2 professor(s), 0 failed
 ```
 
-`Fetched` counts attempts, including failures. The skip count includes excluded IDs. The last line counts records across the entire saved file.
+`Fetched` counts attempts, including failures. The summary counts saved profiles and excluded IDs separately when it reports skips. The last line counts successful profiles and error records across the entire saved file.
 
 ### 3. Export to Excel
 
@@ -215,7 +215,7 @@ python extractor.py ids.txt --refresh
 python extractor.py ids.txt animals.json --refresh
 ```
 
-**A failed refresh replaces the previous record with an error record.** Keep a private copy of the JSON first if you need the earlier values. Run the converter again to update the workbook.
+**A failed refresh keeps the last successful profile.** The scraper prints the fetch or parsing error and counts the attempt under `failed this run`. A successful refresh replaces the saved profile. Run the converter again to update the workbook.
 
 ## Output
 
@@ -257,7 +257,8 @@ The converter uses every key found across the input objects, including `error` o
 
 - Missing values and `null` become blank cells. Lists use one item per line in a single cell. Booleans become `TRUE` or `FALSE`, numbers become text, and nested objects become JSON text.
 - The converter stores nonempty data cells as strings to preserve leading zeros and keep values such as `=SUM(...)` from becoming formulas.
-- The converter reopens the workbook and checks the header, row count, and every data cell against the converted values after character removal and truncation. A successful check ends with `all match`.
+- The converter reopens the workbook and checks the header, row count, and every data cell against the converted text after removing unsupported control characters. It prints `all match` only if verification succeeds and no cells were truncated.
+- For values longer than 32,767 characters, the converter checks the portion that fits in Excel and reports the number of truncated cells and each affected row and column. Successful verification returns status 0, including when cells were truncated. A mismatch returns status 1.
 
 ## Project structure
 
@@ -266,6 +267,7 @@ The converter uses every key found across the input objects, including `error` o
 | [README.md](README.md) | Setup, usage, and reference |
 | [extractor.py](extractor.py) | Fetches profiles, parses HTML, and saves JSON |
 | [json_to_excel.py](json_to_excel.py) | Converts JSON and verifies the workbook |
+| [tests/](tests/) | Offline `unittest` checks for the scraper and Excel converter |
 | [requirements.txt](requirements.txt) | Pinned Python dependencies |
 | [ids.example.txt](ids.example.txt) | Three example profile IDs |
 | [sample_results.json](sample_results.json) | Two redacted profiles and one 404 record for offline conversion |
@@ -273,33 +275,35 @@ The converter uses every key found across the input objects, including `error` o
 
 ## Testing
 
-Never test against the live university server. After installation, run the ZJU checks from [CI](../.github/workflows/ci.yml) in Bash. On Windows, use Git Bash with the environment active. These commands create or update `__pycache__/`, `sample.xlsx`, and `usage.txt`.
+Never test against the live university server. The unit tests mock HTTP requests and use temporary files. After installation, run the tests and the ZJU checks from [CI](../.github/workflows/ci.yml) in Bash. On Windows, use Git Bash with the environment active. These commands create or update `__pycache__/`, `sample.xlsx`, and `usage.txt`.
 
 ```bash
+python -m unittest discover -s tests -v
 python -m compileall extractor.py json_to_excel.py
 python json_to_excel.py sample_results.json sample.xlsx
 python extractor.py 2>&1 | tee usage.txt
 grep -q "Usage: python extractor.py" usage.txt
 ```
 
-The converter should report `3 row(s), 12 column(s)` and verify 36 cells, 25 of them nonempty, with `all match`. Calling the extractor without arguments prints the usage line and exits before any request. The final `grep` succeeds silently when it finds that line.
+The converter should report `3 row(s), 12 column(s)` and verify 36 cells, 25 of them nonempty, with `all match`. Calling the extractor without arguments prints usage to standard error and exits with status 2 before any request. With Bash's default pipeline settings, `tee` supplies the pipeline's exit status. The final `grep` succeeds silently when it finds the usage line.
 
 ## Troubleshooting
 
 | Symptom | What to check |
 |---|---|
-| `Usage: python extractor.py` or `Unknown option: --help` | Supply one ID file and optionally one output path. The only supported flag is `--refresh`. The extractor prints usage and exits with status 0 on invalid arguments. |
+| `Usage: python extractor.py` or `Unknown option: --help` | Supply one ID file and optionally one output path. The only supported flag is `--refresh`. The extractor prints usage to standard error and exits with status 2 on invalid arguments. |
 | `Usage: python json_to_excel.py` | Use zero, one, or two positional paths. The converter returns status 1 for invalid arguments. |
 | `FileNotFoundError` or `PermissionError` | Check the ID file path and permissions. Make sure the output directory exists and is writable. The extractor lets these file errors propagate. |
 | `UnicodeDecodeError` or a garbled first ID | Save the input as UTF-8 without a byte order mark. For garbled profile text, compare the page with the saved data. The scraper uses `response.text` and offers no encoding override. |
 | `Failed to fetch:` with a 404 | Check the exact English profile URL in a browser. Preserve leading zeros and use the ID from ZJU's English page. |
-| `Failed to fetch:` with a timeout or connection error | Check HTTPS connectivity to `person.zju.edu.cn`. Rerun the same command to retry failed entries. |
-| HTTP 429 or repeated server errors | Stop the run with Ctrl+C and wait before trying a smaller list. The scraper records HTTP errors and continues with the fixed delay. |
-| `Profile header not found` | The returned HTML lacked `.personal_top`. Check whether the URL opens a profile or a different page, or whether the site layout changed. |
+| `Failed to fetch:` with a timeout or connection error | Check HTTPS connectivity to `person.zju.edu.cn`. Rerun the same command to retry saved errors. Use `--refresh` to retry an ID with a retained profile. |
+| HTTP 429 or repeated server errors | Stop the run with Ctrl+C and wait before trying a smaller list. The scraper reports HTTP errors and continues with the fixed delay. |
+| `Profile header not found` or `Failed to parse:` | Check whether the URL opens a profile or a different page, or whether the site layout changed. The parser expects a `.personal_top` element. |
 | `Could not read` or `does not contain a JSON list` | Check the JSON path, permissions, and syntax. The converter stops on these errors. The extractor starts a new list for an empty output and backs up a nonempty file with invalid JSON or a non-list value. If a nonempty `.bak` already exists, move it aside before retrying. |
 | `has no records to convert` | Use a JSON list with at least one object. An empty ID file can produce `[]` on a first run. |
 | `Could not write` | Close the workbook in Excel and check the destination permissions. Use a filename ending in `.xlsx` so openpyxl can reopen it. |
-| `Truncated` or `VERIFICATION FAILED` | Check the reported rows and columns against the JSON. Truncation can still pass verification. A mismatch returns status 1 and leaves the written workbook in place. |
+| `cell(s) truncated` | Check the reported rows and columns against the JSON for the full text. Excel stores up to 32,767 characters per cell. |
+| `VERIFICATION FAILED` | Check the reported differences against the JSON. A mismatch returns status 1 and leaves the written workbook in place. |
 
 ## FAQ
 
@@ -325,7 +329,7 @@ The scraper reads labels from `#tab_nav li`. Open the saved profile URL to read 
 
 ### Does the scraper check whether crawling is allowed?
 
-It skips `0091227` using the fixed exclusion list. Check the current [robots.txt](https://person.zju.edu.cn/robots.txt) and site terms before collecting profiles.
+It skips `0091227` using the fixed exclusion list and counts it under `excluded` even with `--refresh`. Check the current [robots.txt](https://person.zju.edu.cn/robots.txt) and site terms before collecting profiles.
 
 ## Responsible use
 

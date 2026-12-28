@@ -27,7 +27,7 @@ These are the same offline checks CI runs (see [ci.yml](.github/workflows/ci.yml
 
 | Tool | Command (run inside the tool folder) |
 |---|---|
-| `zju-professor-scraper` | `python -m compileall extractor.py json_to_excel.py` and `python json_to_excel.py sample_results.json sample.xlsx` |
+| `zju-professor-scraper` | `python -m unittest discover -s tests -v`, then `python json_to_excel.py sample_results.json sample.xlsx` |
 | `hzau-professor-scraper` | `python -m unittest discover -s tests -v` |
 | `nwafu-professor-scraper` | `python -m unittest discover -s tests -v` |
 | `local-document-translator` | `python -m unittest discover -s tests -v` (no model download needed) |

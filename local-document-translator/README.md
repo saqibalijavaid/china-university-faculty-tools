@@ -36,16 +36,20 @@ The tool checks the parsed structure and non-string values twice, once in memory
 1. `contains_han` matches characters in `U+3400–U+4DBF`, `U+4E00–U+9FFF`, and `U+F900–U+FAFF`. This is a character test. It can also match Japanese text, and it misses Han characters outside those ranges.
 2. The tool identifies names by key and converts them to Pinyin as described below.
 3. For other values, it copies recognized identifiers, including HTTP and HTTPS URLs, `www.` links, email addresses, and DOIs such as `10.1234/example`. URL and DOI matches can include adjacent punctuation or Chinese text. Separate them from prose with whitespace.
-4. It processes each line separately, retaining line breaks and the leading and trailing whitespace of text segments. A segment containing Han characters can include English, numbers, and punctuation in the text sent to the model. A segment made entirely of whitespace can appear twice because the planner counts it as both leading and trailing whitespace.
-5. It splits long segments at `。`, `！`, `？`, `!`, `?`, `；`, or `;` where possible, then at the character limit if needed. Each chunk is a translation unit. The tool joins translated chunks with a space and reuses the same result for identical units.
+4. It processes each line separately, retaining line breaks and the leading and trailing whitespace of text segments. It copies whitespace-only segments exactly once. A segment containing Han characters can include English, numbers, and punctuation in the text sent to the model.
+5. It splits long segments at `。`, `！`, `？`, `!`, `?`, `；`, or `;` where possible, then at the character limit if needed. The tool applies the glossary to matching chunks and treats each remaining chunk as a translation unit. It joins translated chunks with a space and reuses the same result for identical units.
 
 ### Names and Pinyin
 
 For a string directly under a recognized key, `pypinyin` converts each run of Han characters to capitalized, space-separated syllables without tone marks. For example, `张三` becomes `Zhang San`. Surrounding text and punctuation stay in place. The tool trims and lowercases the key for matching and replaces spaces and hyphens with underscores.
 
-The [`NAME_KEYS` set](translator/json_job.py#L67) contains `name`, `full_name`, `fullname`, `person_name`, `professor_name`, `faculty_name`, `teacher_name`, `author_name`, `chinese_name`, `姓名`, `教师姓名`, `教授姓名`, and `中文名`.
+The [`NAME_KEYS` set](translator/json_job.py#L76) contains `name`, `full_name`, `fullname`, `person_name`, `professor_name`, `faculty_name`, `teacher_name`, `author_name`, `chinese_name`, `姓名`, `教师姓名`, `教授姓名`, and `中文名`.
 
-The tool looks up replacements by the full string value. If `张三` occurs under `name` and also as the entire value of `biography`, both become `Zhang San`. A longer biography containing that name goes through normal translation.
+The tool checks the immediate key for each occurrence. If `张三` appears under both `name` and `biography`, the name becomes `Zhang San` and the biography goes through normal translation. String elements of an array also go through normal translation, even when the array is under a name key.
+
+### Title glossary
+
+For `zho_Hans` to `eng_Latn`, the [`CHINESE_TO_ENGLISH` glossary](translator/json_job.py#L93) maps `博士生导师` to “Doctoral supervisor” and `教授、博士生导师` to “Professor and doctoral supervisor.” The tool matches the entire chunk after separating surrounding whitespace. A longer sentence containing either title goes through normal translation. Glossary matches bypass the model and cache, including any earlier cached translation of the same title.
 
 ## Requirements
 
@@ -112,9 +116,9 @@ The script downloads four files to `models/nllb-200-distilled-600M-ct2-int8/`. T
 | `sentencepiece.bpe.model` | 4,852,054 | Tokenizer |
 | `shared_vocabulary.json` | 6,177,383 | Token vocabulary |
 
-The downloader checks each part's length and verifies the assembled `model.bin` against the pinned SHA-256 digest. On success, it removes the parts and prints `Model ready`, `Model bytes: 622596105`, and the expected digest. On a subsequent run it checks the weight file size, the presence of the other files, and whether both JSON files parse. It prints the same digest without hashing the existing weights again.
+The downloader checks each part's length and verifies the assembled `model.bin` against the pinned SHA-256 digest. On success, it removes the parts and prints `Model ready`, `Model bytes: 622596105`, and the expected digest. On a subsequent run it checks the weight file size, verifies that the other files are nonempty, and parses the configuration as a JSON object and the vocabulary as a JSON array. It prints the same digest without hashing the existing weights again.
 
-A translation using the default path starts this download automatically if `model.bin` is missing. For offline use, finish the download before disconnecting.
+Each translation using the default path runs these checks before loading the model. If a check fails, the tool automatically downloads the affected files and reuses valid files. For offline use, finish the download before disconnecting.
 
 ## Configuration
 
@@ -124,7 +128,7 @@ A translation using the default path starts this download automatically if `mode
 python translate_json.py input [output] [options]
 ```
 
-The [CLI](translate_json.py#L32) resolves relative paths from the current working directory. The built-in model, cache, and log paths are relative to the tool directory. `download_model.py` takes no options.
+The [CLI](translate_json.py#L31) resolves relative paths from the current working directory. The built-in model, cache, and log paths are relative to the tool directory. `download_model.py` takes no options.
 
 | Argument | Default | Effect |
 | --- | --- | --- |
@@ -148,7 +152,7 @@ For a custom local model, supply a CTranslate2-compatible directory containing `
 
 ### Environment variables
 
-[`translate_json.py`](translate_json.py#L23) sets these defaults only when the variables are unset. They apply to Hugging Face Hub. The pinned downloader uses HTTPX directly.
+[`translate_json.py`](translate_json.py#L22) sets these defaults only when the variables are unset. They apply to Hugging Face Hub. The pinned downloader uses HTTPX directly.
 
 | Variable | Default | Effect |
 | --- | --- | --- |
@@ -192,12 +196,12 @@ The [sample](examples/sample_zh.json) produces these counts, followed by a `Log:
   "string_values": 6,
   "chinese_string_values": 4,
   "unique_chinese_values": 4,
-  "translation_units": 4,
-  "translation_unit_characters": 22
+  "translation_units": 2,
+  "translation_unit_characters": 12
 }
 ```
 
-The first two counts include repeated occurrences. `unique_chinese_values` counts distinct full strings containing Han characters. The last two fields count distinct planned units and their combined character length. The dry run includes name values in that plan, so it can overestimate model work.
+The first two counts include repeated occurrences. `unique_chinese_values` counts distinct full strings containing Han characters, including names and glossary matches. The last two fields count distinct planned units and their combined character length. Both modes use the same plan, which excludes Pinyin conversions and glossary matches from the unit counts.
 
 ### Translate a file
 
@@ -230,17 +234,17 @@ With an empty cache, the summary is followed by `Output:` and `Log:` lines conta
   "string_values": 6,
   "chinese_string_values": 4,
   "unique_chinese_values": 4,
-  "translation_units": 3,
+  "translation_units": 2,
   "cache_hits": 0,
-  "translated_units": 3,
+  "translated_units": 2,
   "transliterated_name_values": 1,
   "residual_chinese_units": 0
 }
 ```
 
-The name becomes `Zhang San`. The title and two research topics go to NLLB. The email, profile URL, boolean, number, and null retain their values. A repeat run with `--overwrite` and the same cache reports three hits and zero newly translated units.
+The name becomes `Zhang San`. The two research topics go to NLLB. The email, profile URL, boolean, number, and null retain their values. A repeat run with `--overwrite` and the same cache reports two hits and zero newly translated units.
 
-The sample illustrates a translation error. The model renders `教授、博士生导师` as “Professors and Ph.D. students.” In this context the title means “Professor and doctoral supervisor.” Check important terms against the source before using the output.
+The tool generated the tracked sample with the local model and an empty cache. The glossary supplies “Professor and doctoral supervisor” because NLLB alone renders `教授、博士生导师` as “Professors and Ph.D. students.” Check important terms against the source before using the output.
 
 ### Translate scraper output
 
@@ -275,7 +279,7 @@ The [`.gitignore`](.gitignore) excludes `.venv/`, `models/`, `cache/`, `logs/`, 
 
 ### Translation cache and counts
 
-The `translations` table stores `cache_key`, `model`, `source_lang`, `target_lang`, `source_text`, `translated_text`, and `created_at`. The key is the SHA-256 digest of the model argument, language codes, and exact source unit joined with NUL characters. The cache stores readable text and commits each successful unit immediately. Pinyin conversions bypass the cache.
+The `translations` table stores `cache_key`, `model`, `source_lang`, `target_lang`, `source_text`, `translated_text`, and `created_at`. The key is the SHA-256 digest of the model argument, language codes, and exact source unit joined with NUL characters. The cache stores readable text and commits each successful unit immediately. Pinyin conversions and glossary matches bypass the cache.
 
 `cache_hits` and `translated_units` count distinct units retrieved and newly translated, respectively. Together they equal `translation_units`. `transliterated_name_values` counts distinct name strings. `residual_chinese_units` counts translated units that still contain Han characters, including cache hits. A nonzero count calls for review and does not stop publication.
 
@@ -328,7 +332,7 @@ Run the [unit tests](tests/test_json_translation.py) from the tool directory wit
 python -m unittest discover -s tests -v
 ```
 
-The five tests run offline without a model. They use a fake translator and temporary files to check structure, Pinyin, deduplication, cache reuse, URL and newline handling, and separate output files. To exercise actual inference, run the [sample translation](#translate-the-sample).
+The nine tests run offline without a model. They use a fake translator and temporary files to check structure, whitespace, URLs, Pinyin, dry-run counts, glossary matches, deduplication, cache reuse, and separate output files. The model repair test uses mocked HTTP responses. To exercise actual inference, run the [sample translation](#translate-the-sample).
 
 See the [contributing guide](../CONTRIBUTING.md) before opening a pull request.
 
@@ -339,7 +343,7 @@ See the [contributing guide](../CONTRIBUTING.md) before opening a pull request.
 | Missing model or tokenizer | Run `python download_model.py` while online. For a custom model, check the directory passed to `--model` and its `sentencepiece.bpe.model` file. |
 | Interrupted download | Rerun `python download_model.py`. The downloader reuses complete parts of the expected size and retries missing or short parts. A proxy must support HTTP range requests and return status `206`. |
 | SHA-256 mismatch | Stop the downloader, remove the default model directory's `.parts/` folder, and download again. A damaged part can have the expected length. |
-| Invalid model JSON or corrupted weights | Move the affected file out of the default model directory and rerun `python download_model.py`. Existing nonempty small files and correctly sized weights can otherwise be reused. |
+| Invalid model JSON or corrupted weights | Run `python download_model.py` while online to repair malformed JSON. If the weights are corrupted but have the expected size, move `model.bin` out of the default model directory first to force a fresh download. |
 | Out of memory or CUDA error | Try `--device cpu --batch-size 1 --max-chars 150`. For very large documents, split the input into smaller valid JSON files. |
 | Output already exists | Choose a new destination or use `--overwrite`. The sample already has a tracked translation. |
 | Structure mismatch | Read the failing JSON path in the log. Check the input and any remaining temporary file, then retry with a separate destination. The validator blocks publication on a mismatch. |

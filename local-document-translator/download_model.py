@@ -34,9 +34,19 @@ def model_url(filename: str) -> str:
     )
 
 
+def _valid_small_file(path: Path) -> bool:
+    if not path.is_file() or path.stat().st_size == 0:
+        return False
+    if path.suffix != ".json":
+        return True
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return False
+    return isinstance(data, dict if path.name == "config.json" else list)
+
+
 def _download_small(filename: str, destination: Path, attempts: int = 8) -> None:
-    if destination.is_file() and destination.stat().st_size > 0:
-        return
     temporary = destination.with_suffix(destination.suffix + ".partial")
     for attempt in range(1, attempts + 1):
         try:
@@ -132,12 +142,7 @@ def validate_model(model_dir: Path) -> bool:
     model_file = model_dir / "model.bin"
     if not model_file.is_file() or model_file.stat().st_size != MODEL_SIZE:
         return False
-    for filename in REQUIRED_SMALL_FILES:
-        if not (model_dir / filename).is_file():
-            return False
-    json.loads((model_dir / "config.json").read_text(encoding="utf-8"))
-    json.loads((model_dir / "shared_vocabulary.json").read_text(encoding="utf-8"))
-    return True
+    return all(_valid_small_file(model_dir / filename) for filename in REQUIRED_SMALL_FILES)
 
 
 def ensure_default_model(
@@ -149,7 +154,8 @@ def ensure_default_model(
         return model_dir
 
     for filename in REQUIRED_SMALL_FILES:
-        _download_small(filename, model_dir / filename)
+        if not _valid_small_file(model_dir / filename):
+            _download_small(filename, model_dir / filename)
 
     model_file = model_dir / "model.bin"
     if not model_file.is_file() or model_file.stat().st_size != MODEL_SIZE:

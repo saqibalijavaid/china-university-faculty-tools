@@ -1,11 +1,11 @@
-"""Convert results.json into an Excel workbook, without losing any data.
+"""Convert results.json into an Excel workbook.
 
 Columns are the union of every key found across every record, so fields that
 only some professors have (like "error") still get a column, and any field
 added to the scraper later shows up automatically.
 
-After writing, the workbook is read back and compared cell by cell against
-the source data. The script only reports success if every value matches.
+The script checks each saved cell against the converted text and reports
+any values shortened to fit Excel's cell limit.
 """
 
 import json
@@ -135,15 +135,9 @@ def main():
         cell.font = Font(bold=True)
         cell.alignment = Alignment(vertical="top")
 
-    truncated = []
-
     for row_number, record in enumerate(rows, start=2):
         for column_number, key in enumerate(columns, start=1):
-            text = to_cell_text(record.get(key))
-
-            if len(text) > MAX_CELL_LENGTH:
-                text = text[:MAX_CELL_LENGTH]
-                truncated.append(f"row {row_number}, column {key}")
+            text = to_cell_text(record.get(key))[:MAX_CELL_LENGTH]
 
             cell = sheet.cell(row=row_number, column=column_number, value=text)
             cell.alignment = Alignment(vertical="top", wrap_text=True)
@@ -184,7 +178,7 @@ def main():
         return 1
 
     # -------------------------
-    # Verify nothing was lost
+    # Verify the saved values
     # -------------------------
 
     check = load_workbook(output_file)
@@ -203,18 +197,23 @@ def main():
         )
 
     compared = 0
+    filled = 0
+    truncated = []
 
     for row_number, record in enumerate(rows, start=2):
         for column_number, key in enumerate(columns, start=1):
             expected = to_cell_text(record.get(key))
 
             if len(expected) > MAX_CELL_LENGTH:
+                truncated.append(f"row {row_number}, column {key}")
                 expected = expected[:MAX_CELL_LENGTH]
 
             actual = check_sheet.cell(row=row_number, column=column_number).value
             actual = "" if actual is None else str(actual)
 
             compared += 1
+            if actual:
+                filled += 1
 
             if actual != expected:
                 problems.append(
@@ -229,7 +228,10 @@ def main():
     print("=" * 60)
 
     if truncated:
-        print(f"Truncated {len(truncated)} oversized cell(s) to Excel's limit:")
+        print(
+            f"{len(truncated)} cell(s) truncated to Excel's "
+            f"{MAX_CELL_LENGTH:,}-character limit:"
+        )
         for item in truncated:
             print(f"  - {item}")
 
@@ -242,16 +244,12 @@ def main():
         print("=" * 60)
         return 1
 
-    filled = sum(
-        1
-        for record in rows
-        for key in columns
-        if to_cell_text(record.get(key)) != ""
-    )
-
     print(f"Wrote {output_file}")
     print(f"{len(rows)} row(s), {len(columns)} column(s)")
-    print(f"Verified {compared} cell(s), {filled} of them non-empty — all match")
+    summary = f"Verified {compared} cell(s), {filled} of them non-empty"
+    if not truncated:
+        summary += " — all match"
+    print(summary)
     print("=" * 60)
 
     return 0

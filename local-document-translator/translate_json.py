@@ -10,9 +10,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from translator.cache import TranslationCache
-from translator.json_job import JsonTranslationJob, iter_string_values
+from translator.json_job import JsonTranslationJob, plan_document
 from translator.nllb import NLLBTranslator
-from translator.text_plan import contains_han, plan_text
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
@@ -78,23 +77,17 @@ def configure_logging() -> tuple[logging.Logger, Path]:
     return logging.getLogger("json-translator"), log_path
 
 
-def dry_run(path: Path, max_chars: int) -> dict[str, int]:
+def dry_run(
+    path: Path, max_chars: int, source_lang: str = "zho_Hans", target_lang: str = "eng_Latn"
+) -> dict[str, int]:
     source = json.loads(path.read_text(encoding="utf-8-sig"))
-    strings = list(iter_string_values(source))
-    chinese = [value for value in strings if contains_han(value)]
-    unique_values = list(dict.fromkeys(chinese))
-    units = {
-        piece.text
-        for value in unique_values
-        for piece in plan_text(value, max_chars)
-        if piece.translatable
-    }
+    plan = plan_document(source, max_chars, source_lang, target_lang)
     return {
-        "string_values": len(strings),
-        "chinese_string_values": len(chinese),
-        "unique_chinese_values": len(unique_values),
-        "translation_units": len(units),
-        "translation_unit_characters": sum(map(len, units)),
+        "string_values": plan.string_values,
+        "chinese_string_values": plan.chinese_string_values,
+        "unique_chinese_values": plan.unique_chinese_values,
+        "translation_units": len(plan.units),
+        "translation_unit_characters": sum(map(len, plan.units)),
     }
 
 
@@ -109,17 +102,16 @@ def main() -> int:
         return 2
 
     if args.dry_run:
-        print(json.dumps(dry_run(input_path, args.max_chars), indent=2))
+        counts = dry_run(input_path, args.max_chars, args.source_lang, args.target_lang)
+        print(json.dumps(counts, indent=2))
         print(f"Log: {log_path}")
         return 0
 
     try:
-        if Path(args.model).resolve() == DEFAULT_MODEL.resolve() and not (
-            DEFAULT_MODEL / "model.bin"
-        ).is_file():
+        if Path(args.model).resolve() == DEFAULT_MODEL.resolve():
             from download_model import ensure_default_model
 
-            logger.info("The local NLLB model is missing; starting its resumable download")
+            logger.info("Checking the default NLLB model and repairing missing or invalid files")
             ensure_default_model(DEFAULT_MODEL)
         logger.info("Loading model %s", args.model)
         engine = NLLBTranslator(
